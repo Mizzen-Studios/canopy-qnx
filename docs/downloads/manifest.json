@@ -2,7 +2,7 @@
   "kind": "canopy-offline-desk-v1",
   "scope": "HOST offline viewer; no SDK, native execution, private pack, upload or live connection",
   "bundle": "canopy-incident-desk.html",
-  "sha256": "2a58077fd68b3a7ed1f1a8c944ea134bc1da29585ac403b12b8cb02068c61aef",
+  "sha256": "90072fcc7d3859bdbe01c01caa63293b1902b4586d4c9359bc1ab779a8b9532f",
   "pack_files": [
     {
       "name": "canopy-2026-11-08-original.json",
@@ -34,11 +34,11 @@
     },
     {
       "path": "web/incident-pack/comparison.js",
-      "sha256": "fab901a9d764b5487431e506ffed9da5b29c24ffb6fac39db7e8e177e2248942"
+      "sha256": "09c8787fccb8d7cbc6ab0c19ff03a4536711872637bbae6be9433d72a5c28e1c"
     },
     {
       "path": "web/incident-pack/timeline.js",
-      "sha256": "94e021ebfcc33f6cee4f446e8584d106f44d268e67a75b170c5904ca3e1720a6"
+      "sha256": "d640fe28b45558171b72e73700659d208b540091f86eba9f7598213cadf38884"
     },
     {
       "path": "tools/incident_pack/signals.js",
@@ -50,7 +50,7 @@
     },
     {
       "path": "web/incident-pack/app.js",
-      "sha256": "6685cbb4e728d8f0497a421d5b4e266755bc8da188535f60e63fa2bebe432085"
+      "sha256": "c4a34ddcb156a2c10d05b9a0d5b17816a177837c18b0b44cc0745bc4f8c89304"
     }
   ]
 }
