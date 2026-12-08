@@ -43,7 +43,7 @@
     },
     {
       "path": "web/incident-pack/index.html",
-      "sha256": "55fe3407b9fe38c963050ea0d48017f824c21a346c0f08ed1f55646ce22f37ba",
+      "sha256": "09065a346e96098caf0971b52c1b927f5565af6c699b826a5117e9bdbf002765",
       "claim_authority": "REVIEW.md; occurrence inventory and manual bounded claim review, not automatic semantic proof"
     },
     {
