@@ -229,6 +229,17 @@ static int control_node(resmgr_context_t *ctp, io_devctl_t *msg, iofunc_ocb_t *o
     return _RESMGR_PTR(ctp, &msg->o, sizeof(msg->o));
 }
 
+/* The resmgr callback table takes an opaque OCB; iofunc supplies its value. */
+static int read_handler(resmgr_context_t *ctp, io_read_t *msg, void *ocb)
+{
+    return read_node(ctp, msg, ocb);
+}
+
+static int devctl_handler(resmgr_context_t *ctp, io_devctl_t *msg, void *ocb)
+{
+    return control_node(ctp, msg, ocb);
+}
+
 static int register_event(unsigned flag, int code, struct sigevent *event)
 {
     SIGEV_PULSE_INIT(event, coid, 20, code, 0);
@@ -291,8 +302,8 @@ int main(int argc, char **argv)
     ra.nparts_max = 1;
     ra.msg_max_size = 2048;
     iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &connect, _RESMGR_IO_NFUNCS, &io);
-    io.read = read_node;
-    io.devctl = control_node;
+    io.read = read_handler;
+    io.devctl = devctl_handler;
     for (unsigned i = 0; i < 3; ++i) {
         iofunc_attr_init(&attrs[i], S_IFREG | (i == 0 ? 0600 : 0400), NULL, NULL);
         if (resmgr_attach(dpp, &ra, paths[i], _FTYPE_ANY, 0, &connect, &io, &attrs[i]) == -1) goto fail;

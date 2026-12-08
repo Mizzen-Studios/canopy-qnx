@@ -45,7 +45,8 @@ No guarantee about other traffic or time outside that finite window.
    nonexistent directory outside the checkout whose parent exists. Run
    `bash tools/build_bbox.sh > "$BUILD_LOG" 2>&1` (log outside Git). This
    builds only canopy-bbox and canopy-bbox-ctl, prints source SHA, SHA-256 and
-   lengths. Record ELF class, machine, interpreter and NEEDED with readelf;
+   lengths, and treats incompatible pointer types as errors. Any offline queue
+   recipe invoking qcc directly must retain the same diagnostic flag. Record ELF class, machine, interpreter and NEEDED with readelf;
    compare with libraries in the exact target IFS. Keep binaries private.
 3. Reap the SDK VM, release its slot, and obtain separate target admission.
    Use the existing hash-pinned SLM/libcan IFS and disk with a disposable

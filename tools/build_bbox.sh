@@ -9,8 +9,8 @@ git -C "$root" diff --quiet HEAD -- native/bbox tools/build_bbox.sh
 source "$CAN_SDP_ENV"
 mkdir -- "$out" # must not already exist
 git -C "$root" rev-parse HEAD
-qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -o "$out/canopy-bbox" \
+qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror=incompatible-pointer-types -o "$out/canopy-bbox" \
     "$root/native/bbox/main.c" "$root/native/bbox/bbox.c" -lslog2
-qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -o "$out/canopy-bbox-ctl" "$root/native/bbox/ctl.c"
+qcc -Vgcc_ntox86_64 -std=gnu11 -Wall -Wextra -Werror=incompatible-pointer-types -o "$out/canopy-bbox-ctl" "$root/native/bbox/ctl.c"
 sha256sum "$root"/native/bbox/* "$root/tools/build_bbox.sh" "$out"/canopy-bbox*
 wc -c "$out"/canopy-bbox*
