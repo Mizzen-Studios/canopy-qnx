@@ -1,6 +1,6 @@
 # CANopy — QNX incident recorder and comparison desk
 
-Record a bounded CAN driver restart, then inspect saved traffic and control evidence locally. [Watch the narrated demo (2:42)](https://youtu.be/f0yBRgMJvfk).
+Record a bounded CAN driver restart, then inspect saved traffic and control evidence locally. [Watch the narrated demo (2:03)](https://youtu.be/3wp1-oThk-k) · [earlier full 15 Nov walkthrough](https://youtu.be/f0yBRgMJvfk).
 
 ## Requirements
 
