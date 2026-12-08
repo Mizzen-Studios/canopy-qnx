@@ -103,3 +103,51 @@ ABI and lease. Guest transfer probes, FIFO/slog2/process events, one separately
 authorized trigger, genuine SLM replacement, byte-identical incident extraction,
 independent loss verification and same-byte browser import remain unrun.
 C6 remains stopped and detection-only.
+
+## Stock observation and teardown preflight — HOST ONLY
+
+`tools/bbox_stock_observe.py` has read-only identity-query and capture
+primitives, not a live runner. The identity parser consumes one bounded
+envelope with an exact command echo, fresh 128-bit nonce markers, exact
+`canopy-can /proc/boot/dev-can-linux ACTIVE INITIALIZED PID` SLM row, a
+single matching driver PID and a single io-sock PID in `pidin ar`, and the
+terminal prompt. The test wraps actual historical process rows in a
+**synthetic** nonce envelope; the current stock guest has not produced that
+envelope. SLM supplies the configured absolute path; a bare `pidin` name
+does not independently establish the executable image. Require real
+process-image corroboration and verify the prompt/echo/line discipline on
+the exact stock guest before relying on the parser.
+
+The Linux capture primitive configures exact SFF filters for 123/124,
+switches to nonblocking operation, binds vcan1, and checks the Linux
+`SO_MEMINFO/SK_MEMINFO_DROPS` value before returning. Passive host bind
+succeeded, with zero initial socket drops and no CAN TX. A loopback UDP
+overflow test detected dropped datagrams **without receiving a later
+datagram**. This is not proof of PF_CAN under-load drop accounting, zero
+interface/QEMU drops, or candump exit semantics. A separate disposable
+host scope contained two synthetic processes, then the scope stop joined
+its launcher (143), the scope became inactive/dead, and its cgroup path
+disappeared. The parser requires a positive recursive `populated 0` if a
+cgroup event file is available; missing data alone is not a pass. The
+synthetic scope test is not evidence for the actual capped target tree or
+the shared lease.
+
+**Still blocked before target admission:** an integrated live port with
+bounded serial framing/command acknowledgments and actual recorder status
+parsing; a verified ready-after-bind capture reader, ordered drain and
+verified final socket-drop count with quiescence, plus independent loss
+checking under the actual 200 Hz route; and scoped launcher/descendant
+teardown with explicit QEMU exit, process census, and canonical lease
+release receipts. No fallback to pipe-fixture readiness, silent stderr as
+drop evidence, or a second trigger after ambiguity.
+
+**Still blocked on the authorized boot itself:** reconfirm exact
+IFS/disk/overlay, source a73d658d ELF pins and ABI under coordination;
+prove executable overlay, guest `00 ff` transfer/readback and both ELF
+digests; check actual FIFO, slog2 and process-event delivery; confirm
+baseline and trigger-boundary identities, one authorized trigger and real
+SLM replacement with unchanged io-sock snapshot PID; extract byte-identical
+incident data, verify loss independently, and import the same bytes in the
+browser. No stock boot, SDK start or lease action was taken during this
+host wave. Prior receipts stand unchanged. Hung guest policy stays
+detection-only; C6 remains stopped.
