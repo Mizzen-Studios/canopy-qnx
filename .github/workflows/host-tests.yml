@@ -13,6 +13,8 @@ jobs:
         run: python3 -m unittest discover -s tests -v
       - name: Shared Node schema, CLI and diagnostic regressions (HOST ONLY)
         run: node --test tests/incident_pack/*.test.js
+      - name: Portable bbox recorder model and real serializer (HOST ONLY)
+        run: sh tools/check_bbox_host.sh
       - name: Offline documentation links, claims and immutable dry-pack
         run: python3 tools/claim_lint.py
       - name: Exclude SDK and binary artifacts
