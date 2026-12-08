@@ -11,7 +11,7 @@
 #include <sys/procfs.h>
 #include <sys/procmgr.h>
 #include <sys/resmgr.h>
-#include <slog2.h>
+#include <sys/slog2.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <inttypes.h>

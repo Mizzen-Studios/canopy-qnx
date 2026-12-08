@@ -62,7 +62,7 @@ No guarantee about other traffic or time outside that finite window.
   writable guest directory on the disposable overlay. Probe the on-image
   receiver and readback on a tiny known byte sequence (including NUL, 0xff)
   before staging either ELF. Prefer existing base64 decoding if proven;
-  otherwise verify shell builtin `printf '%b' '\\0000\\0377'` yields exactly
+  otherwise verify shell builtin `printf '%b' '\0000\0377'` yields exactly
   `00 ff` before using short, individually acknowledged octal chunks. Never
   paste arbitrary shell text or use new guest tools. Check `wc -c` and
   SHA-256 for each ELF. If no guest hash tool, read back via existing `od -An
