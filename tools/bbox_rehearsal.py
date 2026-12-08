@@ -1,4 +1,4 @@
-"""Host-only F1 byte-stream adapter; no live transport or command execution."""
+"""F1 byte-stream adapter; does not launch or encode target commands."""
 import hashlib
 import re
 from dataclasses import dataclass, field
@@ -8,8 +8,8 @@ from tools.bbox_controller import Action, Controller, COUNT, Identity, NS, Rejec
 SETUP_NS = NS
 OVERALL_NS = 14 * NS
 STATUS_POLL_NS = NS // 20
-STREAMS = ("serial", "capture", "capture_err", "sender", "sender_err")
-CAPS = dict(zip(STREAMS, (32768, 400000, 4096, 4096, 4096)))
+STREAMS = ("serial", "capture", "capture_err", "sender", "sender_err", "serial_err")
+CAPS = dict(zip(STREAMS, (32768, 400000, 4096, 4096, 4096, 4096)))
 IDENTITY = re.compile(r"IDENT ([0-9]{1,10}) ([0-9]{1,10}) ([0-9]{1,10}) ([!-~]{1,128})")
 REPLY = re.compile(r"F1 ([0-9]{1,5}) (.+)")
 
@@ -45,12 +45,12 @@ def identity(payload):
 
 
 class Adapter:
-    """Drive a synthetic port with bounded polls and newline-framed byte input.
+    """Drive a port with bounded polls and newline-framed byte input.
 
     The port's poll(deadline_ns) returns (now_ns, ordered batch); all bytes
     currently visible must be drained into that batch before actions dispatch.
-    Methods start_sender, stop_capture, request(Action), and reap(name) are
-    immediate fixture operations, not process or serial I/O.
+    Poll returns measured time even on scheduler overrun. Methods must be
+    bounded; a target launcher and protocol are not supplied by this module.
     """
 
     def __init__(self, port):
@@ -107,7 +107,11 @@ class Adapter:
         if action.kind == "baseline_identity":
             self.c.capture_ready(self.now, identity(payload), capture_pid=self.capture_pid,
                                  alive=True, diagnostics="")
-            self.c.sender_started(self.now)
+            # Refresh just before spawn; parsing and the scheduler can
+            # consume part of the setup window after poll returned.
+            started = self.port.now_ns() if hasattr(self.port, "now_ns") else self.now
+            require(started < action.deadline_ns, "sender setup deadline")
+            self.c.sender_started(started)
             self.port.start_sender()
         elif action.kind == "recheck_identity":
             self.outgoing = self.c.rechecked(self.now, action.token, identity(payload),
@@ -139,7 +143,19 @@ class Adapter:
                     "capture exit not clean")
             self.capture_exit = True
         else:
-            raise Rejected(f"unexpected fixture event: {name}")
+            raise Rejected(str(payload) if name == "transport_fault" else f"unexpected event: {name}")
+
+    def save(self, batch):
+        # Save the entire delivered batch before parsing it.
+        overflow = set()
+        for name, data in batch:
+            if name in STREAMS and isinstance(data, bytes):
+                raw = self.r.raw[name]
+                room = CAPS[name] - len(raw)
+                raw.extend(data[:room])
+                if len(data) > room:
+                    overflow.add(name)
+        require(not overflow, f"receipt size limit: {', '.join(sorted(overflow))}")
 
     def drive(self):
         self.now = 0
@@ -154,19 +170,9 @@ class Adapter:
                 deadlines.append(self.outgoing.deadline_ns)
             deadline = min(deadlines)
             now, batch = self.port.poll(deadline)
-            require(self.now <= now <= deadline and now < OVERALL_NS, "adapter clock/overall deadline")
+            self.save(batch)
+            require(self.now <= now < OVERALL_NS, "adapter clock/overall deadline")
             self.now = now
-            # Save every delivered chunk before parsing any of the batch,
-            # including bytes after the first invalid row or diagnostic.
-            overflow = set()
-            for name, data in batch:
-                if name in STREAMS and isinstance(data, bytes):
-                    raw = self.r.raw[name]
-                    room = CAPS[name] - len(raw)
-                    raw.extend(data[:room])
-                    if len(data) > room:
-                        overflow.add(name)
-            require(not overflow, f"receipt size limit: {', '.join(sorted(overflow))}")
             self.c.tick(now)
             for name, payload in batch:
                 self.event(name, payload)
@@ -217,6 +223,14 @@ class Adapter:
                     self.r.cleanup[name] = self.port.reap(name) is True
                 except Exception:
                     self.r.cleanup[name] = False
+            if hasattr(self.port, "take_tail"):
+                tail = self.port.take_tail()
+                try:
+                    self.save(tail)
+                    require(not tail or self.r.result is None, "unexpected teardown bytes or events")
+                except Rejected as exc:
+                    self.r.error = "; ".join(filter(None, (self.r.error, str(exc))))
+                    self.r.result = None
             if not all(self.r.cleanup.values()):
                 self.r.error = "; ".join(filter(None, (self.r.error, "cleanup unconfirmed")))
                 self.r.result = None

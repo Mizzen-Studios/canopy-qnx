@@ -57,3 +57,49 @@ process-event delivery, one authorized trigger with genuine recovery,
 byte-identical incident extraction, independent loss verification and
 same-byte browser import remain target gates. Controller or fake adapter
 success is not native acceptance and does not authorize a target boot.
+
+## POSIX child-pipe rehearsal (still HOST_SYNTHETIC)
+
+`tools/bbox_pipe_port.py` now connects the same controller and byte adapter
+to owned child processes over real nonblocking pipes. The caller supplies
+bounded launchers, a dedicated capture-readiness pipe (one byte only after
+actual readiness), and an encoder. The repository does not yet supply an
+admitted target launcher or QNX serial encoder. The offline fixture uses
+Python children, not shell commands, QEMU or SocketCAN.
+
+The trigger boundary checks all watched streams and child liveness again,
+vetoing any newly visible I/O rather than sending against a stale snapshot.
+The actual write checks the monotonic deadline and attempts one bounded pipe
+write; backpressure never spins or retries. This cannot atomically rule out
+new capture activity between the final check and the write, or prove guest
+delivery. A clean capture stop requires SIGINT, both stream EOFs, zero exit
+status, no partial row and no diagnostics. Teardown attempts all directly
+owned children, with bounded TERM then KILL for unresponsive host children;
+this is not a guest operation. Bounded tail bytes are retained separately
+from controller decisions. Descendant cleanup and valid observations of
+actual candump/kernel drop counts are not demonstrated by the fixture.
+In particular the adapter's zero-drop assumption after silent stderr is not
+evidence that the real capture path reports every relevant drop.
+
+Offline commands:
+
+- `python3 -m unittest discover -s tests -p 'test_bbox*.py' -v`
+- `PYTHONPATH=. python3 tests/test_bbox_pipe_port.py --receipts <new-local-directory>`
+
+The POSIX tests cover fragmented replies/capture, one trigger on success and
+lost ACK, stop-time drop diagnostics, absent readiness, host-child kill/reap,
+pipe backpressure and the final drain veto. Preserve the new raw stream,
+fixture commands and per-file hash receipts locally, alongside (not replacing)
+the fake-stream and preflight evidence.
+
+**Target blockers:** verify the actual serial protocol on the pinned guest,
+including session-fresh reply correlation, prompt/echo framing and exact
+identity/status parsing; integrate a trusted ready-after-bind capture source,
+verify candump output/flush/exit and kernel drop reporting, and prove
+capture-drain/trigger timing at 200 Hz. Integrate and review teardown of
+the capped target process tree plus lease release/verification. Before any
+target use, obtain separate admission and reconfirm image/disk pins, staged ELF
+ABI and lease. Guest transfer probes, FIFO/slog2/process events, one separately
+authorized trigger, genuine SLM replacement, byte-identical incident extraction,
+independent loss verification and same-byte browser import remain unrun.
+C6 remains stopped and detection-only.
