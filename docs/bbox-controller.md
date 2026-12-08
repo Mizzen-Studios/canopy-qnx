@@ -151,3 +151,27 @@ incident data, verify loss independently, and import the same bytes in the
 browser. No stock boot, SDK start or lease action was taken during this
 host wave. Prior receipts stand unchanged. Hung guest policy stays
 detection-only; C6 remains stopped.
+
+## Opt-in deterministic campaign — HOST_SYNTHETIC
+
+From the repo root, use an unused local tape path:
+
+```sh
+PYTHONPATH=. python3 tests/bbox_campaign.py record <new-tape.json> > record.json
+PYTHONPATH=. python3 tests/bbox_campaign.py replay <tape.json> > replay.json
+cmp record.json replay.json
+```
+
+Record runs the ten bounded fake-stream cases and captures all poll/effect
+calls, results, raw stream data and final receipt digests. Replay performs no
+effects and rejects divergent call arguments, unused records, or changed
+final receipts. A second recording was byte-identical to the first, and a
+mutated poll deadline failed replay. Reports label fixture outcomes only;
+this is neither a live CAN campaign nor the default F1 flow. It does not
+change the native incident retention policy.
+
+Host-wave receipts: `.openclaw/bbox-stock-host-wave-20261208/` (local,
+untracked). Tape SHA-256:
+`6d5bde2fcd74249c9dcde6fb7d02748eed7accc0d3fbaf550a36508440907d0f`.
+The two reports have SHA-256
+`fabe9c5175e1b746802f6b70570d78c5e59582b8cd471b7f172b42087764c472`.
