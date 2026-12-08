@@ -1,0 +1,32 @@
+{
+  "run_id": "native-63056f34ce0a486081d251902d623fad",
+  "collector_sha256": "00bd777289345e2fd555e5178f9998473d1523156111b6df9305dd1cb5a2025a",
+  "image_sha256": "764e7e9f3ffcb74e851dce896a513c85abe16589d918937f3ba5157891882a22",
+  "disk_sha256": "59269af3ae940d2e520271e8b2e989cc8de5918c8e6cf283bc88cfd734c30951",
+  "success": true,
+  "guest_stopped_reaped": true,
+  "ssh_authenticated_continuity": "UNVERIFIED",
+  "capture_started_utc": "2026-12-08T16:52:26.850941+00:00",
+  "restart": {
+    "run": 1,
+    "killed_pid": 278546,
+    "new_pid": 331794,
+    "main_pid_unchanged": true,
+    "traffic": {
+      "rx_host": 5,
+      "rx_qnx": 5,
+      "tx_expected": 5,
+      "tx_host": 5,
+      "ordered_byte_exact": true
+    }
+  },
+  "source_sha256": {
+    "receipt.json": "df8769299deaf0adaff326edb5c2eecea11af038eee5c801bba4e5f58b8a6b46",
+    "serial.txt": "adad3ef1557cdd439c2670965ae97e8f812c9e02539f3e80e4f8bfe6bbf2c454",
+    "traffic1.json": "2409b3872ce79534290c9612d52d7632a939ae4d37796a181055ce2dff8afe48"
+  },
+  "published_sha256": {
+    "serial-excerpt.txt": "70849d7db55e6405143d742f634ef42d3a6f3d1df5126f14476b2a49ad44d40e",
+    "traffic1.json": "2409b3872ce79534290c9612d52d7632a939ae4d37796a181055ce2dff8afe48"
+  }
+}

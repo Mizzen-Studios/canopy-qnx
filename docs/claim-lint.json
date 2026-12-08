@@ -13,12 +13,12 @@
   "surfaces": [
     {
       "path": "README.md",
-      "sha256": "73ce4080b982244e76bba4e929d9755fdbf923fd6b79331a42b21854ffbbf1db",
+      "sha256": "32036ceb6ecffa1e4c980fda2a74c2d39f6dc5a4ddd7b0a817d350bf24df529b",
       "claim_authority": "REVIEW.md; occurrence inventory and manual bounded claim review, not automatic semantic proof"
     },
     {
       "path": "STATUS.md",
-      "sha256": "ce04d56165320194d2abca141e7fe543ac04317ebc505f2b47e7da3569bf1b34",
+      "sha256": "83728f3e45d28d6e9839824772b4ee4c1924025f93f70030f5013048617178b0",
       "claim_authority": "REVIEW.md; occurrence inventory and manual bounded claim review, not automatic semantic proof"
     },
     {
@@ -38,7 +38,7 @@
     },
     {
       "path": "docs/incident-pack.md",
-      "sha256": "dfcc555405d798ea83677d773e85fe3f3bff1b6ed59e8edfcf770505a7029068",
+      "sha256": "6d859ba50e5835985b081ec4efac26983dceeb611ee2774cee0bfc72c0face4a",
       "claim_authority": "REVIEW.md; occurrence inventory and manual bounded claim review, not automatic semantic proof"
     },
     {
@@ -58,6 +58,11 @@
     }
   ],
   "local_links": [
+    {
+      "source": "README.md",
+      "target": "docs/acceptance/recording-20261208/RESULT.md",
+      "exists": true
+    },
     {
       "source": "README.md",
       "target": "docs/native-recorder.md",
@@ -90,6 +95,11 @@
     },
     {
       "source": "README.md",
+      "target": "docs/acceptance/recording-20261208/RESULT.md",
+      "exists": true
+    },
+    {
+      "source": "README.md",
       "target": "STATUS.md",
       "exists": true
     },
@@ -114,168 +124,38 @@
       "exists": true
     },
     {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/timeline-20261120/RESULT.md",
+      "source": "README.md",
+      "target": "docs/acceptance/recording-20261208/serial-excerpt.txt",
+      "exists": true
+    },
+    {
+      "source": "README.md",
+      "target": "docs/acceptance/recording-20261208/traffic1.json",
+      "exists": true
+    },
+    {
+      "source": "README.md",
+      "target": "docs/acceptance/recording-20261208/serial-excerpt.txt",
       "exists": true
     },
     {
       "source": "STATUS.md",
-      "target": "docs/CLI-HELP-EXCEPTION.md",
+      "target": "docs/acceptance/recording-20261208/RESULT.md",
       "exists": true
     },
     {
       "source": "STATUS.md",
-      "target": "docs/acceptance/recording-20261115d/RESULT.md",
+      "target": "README.md",
       "exists": true
     },
     {
       "source": "STATUS.md",
-      "target": "docs/acceptance/recording-20261115d/draft-replacement.json",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/recording-20261115d/PUBLICATION.md",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/admission-20261112/receipt.json",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/query-retry-20261110/receipt.json",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/query-retry-20261110/NOTES.md",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/query-20261110/receipt.json",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/native-recorder-20261108/NOTES.md",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/native-first-20261108/receipt.json",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/control-fix-20261108/incident.json",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/upgrade-acceptance-20261108.md",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/prereq-20261108/NOTES.md",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/incident-pack.md",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/native-recorder.md",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/native-recorder-20261108/NOTES.md",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/control-fix-20261108/NOTES.md",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/final-upgrade-20261108/NOTES.md",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/readiness-gate.md",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "REVIEW.md",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/browser-20261107/NOTES.md",
+      "target": "docs/HISTORY.md",
       "exists": true
     },
     {
       "source": "STATUS.md",
       "target": "docs/capabilities.md",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/native-can-20261106/summary.json",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/slm-20261107/receipt.json",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/slm-20261107/serial.txt",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/slm-20261107/controller.py",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/safestop-early.md",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/slm-traffic-20261107/receipt.json",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/slm-continuity-20261107/receipt.json",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/safestop-build-20261107/receipt.json",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/vehicle-signals.md",
-      "exists": true
-    },
-    {
-      "source": "STATUS.md",
-      "target": "docs/acceptance/vehicle-signals-20261125/RESULT.md",
       "exists": true
     },
     {

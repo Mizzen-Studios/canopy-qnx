@@ -1,0 +1,39 @@
+094 QNX noname 8.0.0 2026/06/05-16:26:03EDT x86pc x86_64
+114 canopy-can  /proc/boot/dev-can-linux  ACTIVE    INITIALIZED  278546
+159 {"schema":"canopy-native-1","seq":1,"ms":53,"recorder":315408,"phase":"kill","pid":278546,"result":0}
+160 {"schema":"canopy-native-1","seq":2,"ms":209,"recorder":315408,"phase":"waitpid","pid":278546,"result":10}
+161 {"schema":"canopy-native-1","seq":3,"ms":246,"recorder":315408,"phase":"interruption","pid":278546,"result":1}
+163 RECORDER_RC=0
+164 canopy-can  /proc/boot/dev-can-linux  ACTIVE    INITIALIZED  331794
+190   /dev/can0/rx0 TS: 20363ms [SFF] 0 [8] 00 00 00 00 00 00 00 00
+191   /dev/can0/rx0 TS: 20391ms [SFF] 1 [8] 01 00 00 00 00 00 00 00
+192   /dev/can0/rx0 TS: 20421ms [SFF] 2 [8] 02 00 00 00 00 00 00 00
+193   /dev/can0/rx0 TS: 20462ms [SFF] 3 [8] 03 00 00 00 00 00 00 00
+194   /dev/can0/rx0 TS: 20492ms [SFF] 4 [8] 04 00 00 00 00 00 00 00
+196 # /proc/boot/cansend -u0,tx0 -m0x400,0,0x011e3b587592afcc && echo DEMO_TX_0
+197 DEMO_TX_0
+198 # /proc/boot/cansend -u0,tx0 -m0x401,0,0x122f4c6986a3c0dd && echo DEMO_TX_1
+199 DEMO_TX_1
+200 # /proc/boot/cansend -u0,tx0 -m0x402,0,0x23405d7a97b4d1ee && echo DEMO_TX_2
+201 DEMO_TX_2
+202 # /proc/boot/cansend -u0,tx0 -m0x403,0,0x34516e8ba8c5e2ff && echo DEMO_TX_3
+203 DEMO_TX_3
+204 # /proc/boot/cansend -u0,tx0 -m0x404,0,0x45627f9cb9d6f310 && echo DEMO_TX_4
+205 DEMO_TX_4
+206 # /proc/boot/prereq_containment; echo CONTROL_RC=$?; /proc/boot/slog2info -b canopy_incident -f -S -t; echo NATIVE_CAPTURE_DONE
+207 RECORDER captured=COLOCATED sample=0 pid=593939
+208 RECORDER captured=COLOCATED sample=1 pid=593939
+209 RECORDER captured=COLOCATED sample=2 pid=593939
+210 RECORDER captured=COLOCATED_READY
+211 SEPARATE_RECORDER before_kill pid=589840 target=593939
+212 NEGATIVE_CONTROL signal=9 eof=256 colocated_post_kill=0
+213 SEPARATE_RECORDER after_kill=0 pid=589840
+214 SEPARATE_RECORDER after_kill=1 pid=589840
+215 SEPARATE_RECORDER after_kill=2 pid=589840
+216 CONTROL_RC=0
+217 1796748761.075         canopy_incident.315408             incident*   1    501      SLOG2_INFO  {"schema":"canopy-native-1","seq":0,"ms":7,"recorder":315408,"phase":"before","pid":278546,"result":0}
+218 1796748761.232         canopy_incident.315408             incident    1    502      SLOG2_INFO  {"schema":"canopy-native-1","seq":1,"ms":53,"recorder":315408,"phase":"kill","pid":278546,"result":0}
+219 1796748761.269         canopy_incident.315408             incident    1    503      SLOG2_INFO  {"schema":"canopy-native-1","seq":2,"ms":209,"recorder":315408,"phase":"waitpid","pid":278546,"result":10}
+220 1796748761.342         canopy_incident.315408             incident    1    504      SLOG2_INFO  {"schema":"canopy-native-1","seq":3,"ms":246,"recorder":315408,"phase":"interruption","pid":278546,"result":1}
+221 1796748761.376         canopy_incident.315408             incident    1    505      SLOG2_INFO  {"schema":"canopy-native-1","seq":4,"ms":319,"recorder":315408,"phase":"after","pid":278546,"result":0}
+222 NATIVE_CAPTURE_DONE

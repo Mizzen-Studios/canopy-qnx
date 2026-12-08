@@ -1,0 +1,9 @@
+# Recorded QNX evidence — 8 December 2026, take 2
+
+**Recorded in QEMU; not current health or a safety or latency claim.** One QNX 8.0 x86-64 run on a previously built image. SLM had the CAN driver active at PID **278546**; after the recorded kill, SLM showed the replacement active at PID **331794**. The test then matched **5 RX and 5 TX** frames in order, byte for byte. The separate recorder continued sampling after the co-located control process died; slog2 captured a finite set of native recorder phases. There is no observation outside those windows.
+
+- [Serial excerpt](serial-excerpt.txt): original source line numbers precede each included line. 094 gives the QNX version; 114, 159–164 show the kill and SLM replacement; 190–205 show guest RX and attempted guest TX; 206–222 cover the co-located control and slog2. Guest TX commands alone don't prove arrival.
+- [Independent traffic record](traffic1.json): exact original collector bytes. RX compares host sends with guest observations; TX compares expected guest sends with independent host receives. The guest-side lists were cross-checked against the serial excerpt.
+- [Sanitized receipt](receipt-sanitized.json): capture identity, selected original outcomes, and collector/image/disk digests. Digests identify the private original receipt and full serial (the original receipt's raw serial digest was checked); separate digests bind the distributed files. The excerpt drops unneeded lines, normalizes line endings and adds source line numbers. No launch arguments, private host paths, video or credentials are included.
+
+This is a historical evidence excerpt, **not** a sealed desk-import pack. The desk's two original 100/100 packs are different November runs. This December capture does not establish current-tip native acceptance, real hardware operation, latency, continuous availability, SSH continuity, or QNX SocketCAN support.

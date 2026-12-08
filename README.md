@@ -1,6 +1,6 @@
 # CANopy — QNX incident recorder and comparison desk
 
-Record a bounded CAN driver restart, then inspect saved traffic and control evidence locally. [Watch the narrated demo (2:03)](https://youtu.be/3wp1-oThk-k) · [earlier full 15 Nov walkthrough](https://youtu.be/f0yBRgMJvfk).
+**A CAN driver restarted. What actually survived?** CANopy records a bounded QNX incident and lets engineers compare the saved traffic and process evidence offline. Start with the [8 December QNX result](docs/acceptance/recording-20261208/RESULT.md) or open the portable desk below. [Watch the narrated demo (2:03)](https://youtu.be/3wp1-oThk-k) · [earlier full 15 Nov walkthrough](https://youtu.be/f0yBRgMJvfk).
 
 ## Requirements
 
@@ -33,9 +33,9 @@ No QNX hardware, SDK, guest image, QEMU, server or upload required. From this ch
 4. Open **Vehicle signal timeline / recorded bytes**, then **Decode recorded frames**. Edit the explicit local mapping to inspect your interpretation. Public test patterns have no documented vehicle meaning: the example is a recorder-byte count, not native speed/RPM. Points use frame order, not invented time, and cite original frames/lines/hashes. [Mapping contract](docs/vehicle-signals.md).
 5. Run the comparison command above, or use the local desk’s two-file comparison.
 
-Both genuine originals record matching 100 RX / 100 TX. Loss-positive examples are HOST synthetic tests, not actual QNX loss. Observations outside the bounded capture remain UNKNOWN. Historical mode never refreshes dates, seals or integrity requirements.
+Both bundled November originals record matching 100 RX / 100 TX. The separate [December evidence excerpt](docs/acceptance/recording-20261208/RESULT.md) records 5 RX / 5 TX and is not a desk-import pack. Loss-positive examples are HOST synthetic tests, not actual QNX loss. Observations outside the bounded capture remain UNKNOWN. Historical mode never refreshes dates, seals or integrity requirements.
 
-The video's later Nov15d pack is **PRIVATE**, not bundled for this path; publication and access are NOT authorized. The two links above are the only public packs offered here. No private pack is needed for judging.
+The video's later Nov15d pack is **PRIVATE**, not bundled for this path; publication and access are NOT authorized. The two links above are the only importable original packs offered here. No private pack is needed for judging.
 
 ## Evidence at a glance
 
@@ -44,7 +44,8 @@ The video's later Nov15d pack is **PRIVATE**, not bundled for this path; publica
 | Recorded journey | Bounded source-bound observations; not current live health. |
 | HOST checks | 166 Python tests (158 passed / 8 skipped), 189 Node passed; not native acceptance. |
 | Native / reproduction scope | [Complete current status and limits](STATUS.md); separate licensed setup required. |
-| Repository | PUBLIC; earlier private-state wording is stale. |
+| Pending metrics | Restart latency, sustained traffic/loss and recorder overhead are not yet measured. |
+| Repository | PUBLIC source and approved evidence. |
 
 **Demo in QEMU; not a safety or latency claim.** Saved source-bound observations are not current-tip native PASS, hardware validation, attestation or continuous availability.
 
@@ -63,7 +64,9 @@ Apache-2.0. No licensed SDK, image, secret or binary is distributed. Native repr
 
 ## Why QNX
 
-QNX SLM supervises the CAN driver process; the recorded experiment binds its changed PID, libcan RX/TX bytes and finite slog2/control observations. The HOST desk makes those source-bound observations inspectable, not live monitoring.
+- **SLM supervises the driver.** The [guest serial excerpt](docs/acceptance/recording-20261208/serial-excerpt.txt) shows SLM reporting the original and replacement PIDs around the recorded kill.
+- **Native libcan supplies the traffic path.** The [independent frame lists](docs/acceptance/recording-20261208/traffic1.json) compare guest RX with host sends and guest TX expectations with host receives.
+- **slog2 and the process control show what the recorder saw.** The same [serial excerpt](docs/acceptance/recording-20261208/serial-excerpt.txt) records finite slog2 output and samples from the separate recorder after the co-located control died. The offline desk helps interpret these distinctions; it is not a live monitor.
 
 ## How we used AI
 
