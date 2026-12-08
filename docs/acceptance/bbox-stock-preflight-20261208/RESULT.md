@@ -1,0 +1,7 @@
+# F1 stock target — stopped at host preflight (NOT RUN)
+
+- Exact SDK outputs from source `a73d658de6a13fb7fcef920ace2b5c896183846b` matched the sizes and SHA-256 values in the [SDK receipt](../bbox-sdk-a73d658d-20261208/RESULT.md). Both requested the QNX x86-64 loader, libc and libgcc; the daemon also requested slog2. Matching library filenames were present in the previous stock extraction. Guest loading was not tested.
+- The stock IFS and disk matched the Dec 8 take 2 pins before and under the canonical lease. The QEMU process census was empty under the lease. The release probe succeeded. Neither image was changed.
+- The host-only staging codec passed two tests and full bash/od byte-for-byte readback of both new ELFs: 24,384 and 9,544 bytes. This is not a guest transfer or proof of a guest hex receiver.
+- Required live-controller rehearsal **not passed**: the approved runbook describes the timed sender/candump warmup, identity recheck and single-trigger gates, but the available stock collector implements the older five-frame procedure, not that F1 controller. The staging helper is host-only. No manual trigger was substituted.
+- Counts: 0 SDK launches, 0 stock target boots, 0 guest bytes transferred, 0 stimulus/echo frames, 0 driver kills, 0 incidents. Guest executable-overlay and `00 ff` probes, recovery, independent loss verification and same-byte desk import were not run. No IFS relink, fallback, retry or C6 work.
