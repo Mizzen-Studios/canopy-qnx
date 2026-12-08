@@ -2,7 +2,7 @@
   "kind": "canopy-offline-desk-v1",
   "scope": "HOST offline viewer; no SDK, native execution, private pack, upload or live connection",
   "bundle": "canopy-incident-desk.html",
-  "sha256": "90072fcc7d3859bdbe01c01caa63293b1902b4586d4c9359bc1ab779a8b9532f",
+  "sha256": "349c442f0e8fec429fa0dd66627e90a856646aa060b72bb8e76c001c1b44109d",
   "pack_files": [
     {
       "name": "canopy-2026-11-08-original.json",
@@ -51,6 +51,14 @@
     {
       "path": "web/incident-pack/app.js",
       "sha256": "c4a34ddcb156a2c10d05b9a0d5b17816a177837c18b0b44cc0745bc4f8c89304"
+    },
+    {
+      "path": "tools/incident_pack/bbox.js",
+      "sha256": "ad14665c5d48479fdeecaaed3b8588913eecb4ec67bef48deaea2e1985b0e57a"
+    },
+    {
+      "path": "web/incident-pack/bbox.js",
+      "sha256": "984bb4acbbd04060e98d24a9150df51f16a0a5fec14ae8d6402e63d48d49007e"
     }
   ]
 }

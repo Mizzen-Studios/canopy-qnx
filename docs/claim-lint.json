@@ -18,7 +18,7 @@
     },
     {
       "path": "STATUS.md",
-      "sha256": "83728f3e45d28d6e9839824772b4ee4c1924025f93f70030f5013048617178b0",
+      "sha256": "655c8f633db2f38b8ac8a167f97e9d0f217682843a565e3fa977da604a22e005",
       "claim_authority": "REVIEW.md; occurrence inventory and manual bounded claim review, not automatic semantic proof"
     },
     {
@@ -43,7 +43,7 @@
     },
     {
       "path": "web/incident-pack/index.html",
-      "sha256": "09065a346e96098caf0971b52c1b927f5565af6c699b826a5117e9bdbf002765",
+      "sha256": "90b582540180feeb4ef3701deb1b6675f15c006e88daafbcc88acde918f48c03",
       "claim_authority": "REVIEW.md; occurrence inventory and manual bounded claim review, not automatic semantic proof"
     },
     {
@@ -146,6 +146,11 @@
     {
       "source": "STATUS.md",
       "target": "README.md",
+      "exists": true
+    },
+    {
+      "source": "STATUS.md",
+      "target": "docs/bbox-f1.md",
       "exists": true
     },
     {
@@ -361,6 +366,16 @@
     {
       "source": "web/incident-pack/index.html",
       "target": "app.js",
+      "exists": true
+    },
+    {
+      "source": "web/incident-pack/index.html",
+      "target": "../../tools/incident_pack/bbox.js",
+      "exists": true
+    },
+    {
+      "source": "web/incident-pack/index.html",
+      "target": "bbox.js",
       "exists": true
     },
     {

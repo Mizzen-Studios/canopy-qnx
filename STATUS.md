@@ -11,4 +11,6 @@ CANopy answers a bounded incident question: **after a QNX CAN-driver restart, wh
 
 **Demo in QEMU; not a safety or latency claim.** Saved evidence is not live health, current-tip native acceptance, proof of continuous availability, or physical-hardware validation. The QEMU-side host CAN bridge does not establish QNX SocketCAN.
 
+F1 black-box model and offline importer are host-tested; target compile, staging and one-kill acceptance are **NOT RUN**. See the [F1 gate](docs/bbox-f1.md).
+
 See the [dated ledger](docs/HISTORY.md) for previous checkpoints and [capabilities](docs/capabilities.md) for claim scope.
