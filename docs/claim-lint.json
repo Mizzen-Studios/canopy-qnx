@@ -13,7 +13,7 @@
   "surfaces": [
     {
       "path": "README.md",
-      "sha256": "f6424c589bc3d5bd62a2725e213517c5cd78ddd4bc9166801eb215edd790f888",
+      "sha256": "6c869a8be5f9acdf7d5035e02fc62772d0d441ed25c91662156ab3470d917271",
       "claim_authority": "REVIEW.md; occurrence inventory and manual bounded claim review, not automatic semantic proof"
     },
     {
@@ -58,6 +58,11 @@
     }
   ],
   "local_links": [
+    {
+      "source": "README.md",
+      "target": "docs/native-recorder.md",
+      "exists": true
+    },
     {
       "source": "README.md",
       "target": "docs/downloads/manifest.json",

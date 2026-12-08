@@ -2,6 +2,13 @@
 
 Record a bounded CAN driver restart, then inspect saved traffic and control evidence locally. [Watch the narrated demo (2:42)](https://youtu.be/f0yBRgMJvfk).
 
+## Requirements
+
+- **QNX SDK:** QNX SDP 8.0 (free non-commercial licence).
+- **Target:** QEMU x86_64 guest; no physical target hardware required.
+- **Toolchain:** SDP 8.0 C/C++ toolchain (`qcc` / `q++`); the documented native C build uses `qcc`. Python 3.10+ for host tools; Node.js 22+ for the incident CLI and JavaScript checks.
+- **Build and run:** Follow the [full build and run instructions](docs/native-recorder.md).
+
 Compare the two public saved incidents now (Node.js 22+, checkout root; no QNX):
 
 ~~~sh
