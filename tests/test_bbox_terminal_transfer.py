@@ -58,3 +58,35 @@ class TerminalTransfer(unittest.TestCase):
                         record["text"] = "qemu-system-x86_64"
                         receipt.write_text(json.dumps(record))
                         self.assertFalse(terminal_transfer(job))
+
+    def test_retired_sdk_full_listing_is_bound(self):
+        from hashlib import sha256
+        from tools.bbox_stock_runner import retired_sdk_listing
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "job.sh.done"
+            p.write_bytes(b"archived")
+            rows = [[p.name, sha256(p.read_bytes()).hexdigest()]]
+            digest = sha256(json.dumps(rows, separators=(",", ":")).encode()).hexdigest()
+            self.assertTrue(retired_sdk_listing([p], digest, True, True))
+            self.assertFalse(retired_sdk_listing([p], digest, False, True))
+            self.assertFalse(retired_sdk_listing([p], digest, True, False))
+            other = p.with_name("new.sh.done")
+            other.write_bytes(b"new")
+            self.assertFalse(retired_sdk_listing([p, other], digest, True, True))
+            pending = p.with_name("new.sh")
+            pending.write_bytes(b"pending")
+            self.assertFalse(retired_sdk_listing([p, pending], digest, True, True))
+
+    def test_abandonment_binds_exact_record_and_queue(self):
+        from hashlib import sha256
+        from unittest.mock import patch
+        from tools import bbox_stock_runner as runner
+        with tempfile.TemporaryDirectory() as d:
+            q = Path(d)
+            p = q / "edu_async-transfer.done"
+            p.write_bytes(b"archived")
+            with patch.object(runner, "ABANDONED_EDU_SHA", sha256(p.read_bytes()).hexdigest()):
+                self.assertTrue(runner.abandoned_edu_transfer(p, q))
+                self.assertFalse(runner.abandoned_edu_transfer(p, q / "other"))
+                p.write_bytes(b"different transfer")
+                self.assertFalse(runner.abandoned_edu_transfer(p, q))

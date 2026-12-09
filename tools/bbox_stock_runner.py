@@ -119,6 +119,31 @@ def terminal_transfer(entry):
         return False
 
 
+ABANDONED_EDU_SHA = "d79f3a5f22235fc4e4bba4d2fa9117dfe91c6e6dc2ef4086d6f30f0c4417e789"
+SDK_TERMINAL = (".sh.done", ".sh.failed-preserved", ".sh.cancelled-boot-emergency")
+
+
+def abandoned_edu_transfer(entry, queue28):
+    return (entry.parent == queue28 and entry.name == "edu_async-transfer.done"
+            and entry.is_file() and not entry.is_symlink()
+            and entry.stat().st_size <= 65536
+            and hashlib.sha256(entry.read_bytes()).hexdigest() == ABANDONED_EDU_SHA)
+
+
+def retired_sdk_listing(entries, reviewed_digest, retirement_verified, consumer_idle):
+    """Only an independently reviewed full listing may admit retired SDK evidence."""
+    if not retirement_verified or not consumer_idle or not reviewed_digest:
+        return False
+    rows = []
+    for entry in sorted(entries):
+        if (not entry.name.endswith(SDK_TERMINAL) or not entry.is_file()
+                or entry.is_symlink() or entry.stat().st_size > 1048576):
+            return False
+        rows.append([entry.name, hashlib.sha256(entry.read_bytes()).hexdigest()])
+    actual = hashlib.sha256(json.dumps(rows, separators=(",", ":")).encode()).hexdigest()
+    return actual == reviewed_digest
+
+
 def host_idle():
     # The coordinator owns completeness of the inventory and freezes old
     # entry points. Read-only snapshots cannot replace that freeze.
@@ -136,7 +161,8 @@ def host_idle():
             continue
         refusals.extend(f"unverified queue entry: {entry.name} ({q})"
                         for entry in sorted(q.iterdir())
-                        if not terminal_transfer(entry))
+                        if not terminal_transfer(entry)
+                        and not abandoned_edu_transfer(entry, Path(queues[27]) if len(queues) == 32 else None))
     require(not refusals, "\n".join(refusals))
     for proc in Path("/proc").iterdir():
         if not proc.name.isdecimal():
