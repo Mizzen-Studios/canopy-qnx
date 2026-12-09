@@ -473,3 +473,7 @@ timeout/loss cases it confirmed reaping after SIGKILL and refused a concurrent
 reservation during the loss case. These are sanitized outcomes; raw logs and
 private receipts remain local. Run the SDK artifact scan from a clean checkout
 because it intentionally scans even ignored receipt files.
+
+The later [detached lease custody review](bbox-lease-custody.md) implements
+and rehearses the host-side protocol. Shared adoption and native admission
+remain blocked.
