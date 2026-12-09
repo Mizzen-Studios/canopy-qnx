@@ -31,7 +31,7 @@ def read(path):
     return json.loads(path.read_text())
 
 
-def launch(receipt, seconds, argv, env=None, cwd=None, *, fixture_caps=False):
+def launch(receipt, seconds, argv, env=None, cwd=None, *, fixture_caps=False, before_dispatch=None):
     receipt = receipt.resolve()
     cwd = Path(cwd or Path.cwd()).resolve()
     if not argv or not 1 <= seconds <= 1800:
@@ -59,11 +59,23 @@ def launch(receipt, seconds, argv, env=None, cwd=None, *, fixture_caps=False):
            '-p', 'StandardOutput=null',
            '-p', 'StandardError=append:' + str(receipt / 'stderr-private.log').replace('%', '%%'),
            *extra, '-p', 'ExecStopPost=' + stop, '--', *entry, '_run', str(receipt)]
+    if before_dispatch is not None:
+        before_dispatch()
     try:
-        outcome = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
-    except subprocess.TimeoutExpired:
-        put(receipt / 'launch.json', {'status': 'UNCONFIRMED'})
+        submit = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    except OSError:
+        # Popen could not execute systemd-run; no request reached the manager.
+        put(receipt / 'launch.json', {'status': 'NOT_DISPATCHED'})
         raise
+    with submit:
+        try:
+            stdout, stderr = submit.communicate(timeout=25)
+        except subprocess.TimeoutExpired:
+            put(receipt / 'launch.json', {'status': 'UNCONFIRMED'})
+            submit.kill()
+            submit.communicate(timeout=2)
+            raise
+    outcome = subprocess.CompletedProcess(cmd, submit.returncode, stdout, stderr)
     put(receipt / 'launch.json', {'returncode': outcome.returncode, 'stderr': outcome.stderr})
     outcome.check_returncode()
     return unit

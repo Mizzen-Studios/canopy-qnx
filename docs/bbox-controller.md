@@ -344,3 +344,63 @@ production lease and census/reap path, bounded native acknowledgement and
 readback, actual FIFO/slog2/process-event and capture behavior, independently
 verified incident bytes and the same-byte browser import. No target slot
 was consumed.
+
+## Detached end-to-end fixture — HOST_SYNTHETIC, NOT target admission
+
+The same bounded service can run `complete`, `ack`, `identity`,
+`capture`, and `attestation`. It takes only a fresh receipt directory and
+a fixed fixture name. There is no option to supply an executable, bus,
+target, lease, or serial path.
+
+```sh
+export PYTHONPATH=.
+python3 tests/bbox_host_integration.py launch .local/NEW-COMPLETE complete
+python3 tests/bbox_host_integration.py collect .local/NEW-COMPLETE --wait 1050
+```
+
+The single worker verifies fixed inert byte pins, uses a real local PTY to
+stage the 2-byte probe and 24,384 / 9,544-byte payloads, checks each
+`od` readback and independently checks the non-executable temporary files.
+It then hands the same PTY exclusively to the stock-shaped responder.
+Nonce-framed identities and status still use the strict read-only parser.
+A one-shot effect is modeled **out of band**; it has no target wire encoding.
+The AF_UNIX sender records application of that exact effect before withholding
+11 synthetic echoes. It signals modeled recovery before the serial responder
+can report ready or return a replacement PID. The fixture pauses after
+warmup to make the final activity veto testable; this deliberately does not
+model continuous native 200 Hz scheduling.
+
+The staging deadline is 900 s; the observation adapter has 1 s readiness
+and 14 s total limits (including its shorter action deadlines). The Node
+capture verifier has 5 s; the service has a 1,020 s whole-unit cap and 10 s
+stop grace. The collector requires positive stop-phase scope evidence,
+recorded PID/start-time identities gone, and **removal** of the service
+cgroup before it releases the test reservation. The durable verdict binds its
+request and evidence digests; collection checks the saved bytes again even
+after release. Proven no dispatch is distinguished from unconfirmed
+submission; ambiguous dispatch or incomplete stop/census evidence cannot
+release the reservation. Never resubmit an ambiguous attempt.
+
+The complete path requires 2,000 stimulus rows, 1,989 echoes, zero final
+socket drops and independent verification of missing sequences 100–110
+against the exact saved capture. The incident reference is declared synthetic,
+not extracted. Expected negatives exit 1 and report `REJECTED_HOST_ONLY`:
+missing synthetic ACK **after proven application** (no retry); no replacement
+identity; a missing capture row; and a mismatched inert payload pin before
+spawn. Timeout and killed-controller tests report `FAILED_REAPED`, not a pass.
+
+The echo-enabled Linux PTY suite (`test_bbox_echo_probe.py`) runs the 896-byte
+probe with terminal echo enabled. Echo alone and echo with a stale ACK must
+stop before init; echo plus fresh standalone ACKs is not sufficient to pass
+a corrupted `od` readback. This exercises framing separately from the
+existing echo-off prerequisite. It supplies no fallback if the stock shell
+echoes the probe without a fresh receipt, and does not establish that stock
+QNX accepts an 896-byte line.
+
+**Native candidate: HOLD.** The branch has no admitted stock target runner.
+Do not infer native serial prompt/echo, line length and accepted pacing,
+executable-overlay or loader/ABI behavior, process-image attestation,
+recorder FIFO/slog2/process events, real restart behavior, complete CAN
+capture/drop accounting at load, byte-identical extraction/browser import,
+or production process-tree reaping and canonical lease ownership from this
+suite. No target slot was consumed.

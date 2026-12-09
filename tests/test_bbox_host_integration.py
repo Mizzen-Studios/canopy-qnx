@@ -38,3 +38,61 @@ class TestLease(unittest.TestCase):
                     self.assertEqual(runner.reconcile(attempt)["status"], "FAILED_REAPED")
                 self.assertFalse((lease_path / "owner.json").exists())
                 self.assertEqual(runner.reconcile(attempt)["status"], "FAILED_REAPED")
+
+    def test_proven_no_dispatch_releases_only_the_test_reservation(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(runner, "LOCAL", Path(tmp)):
+            root = Path(tmp)
+            attempt = root / "attempt"
+            with runner.Lease(root / "bbox-f1-test-lease") as lease:
+                with patch("tools.bounded_runner.subprocess.Popen", side_effect=FileNotFoundError):
+                    with self.assertRaises(FileNotFoundError):
+                        runner.launch(attempt, 1, ["/bin/false"],
+                                      before_dispatch=lambda: lease.reserve(attempt, "complete"))
+            self.assertEqual(runner.reconcile(attempt)["status"], "NOT_DISPATCHED")
+            self.assertFalse((root / "bbox-f1-test-lease/owner.json").exists())
+
+    def test_early_failure_can_release_with_positive_no_spawn_and_stop_proof(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(runner, "LOCAL", Path(tmp)):
+            root = Path(tmp)
+            attempt = root / "attempt"
+            attempt.mkdir()
+            with runner.Lease(root / "bbox-f1-test-lease") as lease:
+                lease.reserve(attempt, "complete")
+            group = "/fixture/already-removed"
+            put(attempt / "request.json", {"unit": "fixture"})
+            put(attempt / "started.json", {"cgroup": group, "pid": 42})
+            put(attempt / "controller.json", {"pid": 42, "birth": 99})
+            put(attempt / "shell.json", {"pid": 43, "birth": 100})
+            put(attempt / "stop-scope.json", {"cgroup": group, "verifier_only": True})
+            stopped = {"subtree_empty": True, "terminal": {"SERVICE_RESULT": "exit-code"}}
+            with patch.object(runner, "collect", return_value=stopped), patch.object(
+                    runner, "birth", return_value=None):
+                self.assertIsNone(runner.reconcile(attempt))
+                put(attempt / "lane.json", {"status": "FAILED", "no_spawn": ["sender"]})
+                self.assertEqual(runner.reconcile(attempt)["status"], "FAILED_REAPED")
+            self.assertFalse((root / "bbox-f1-test-lease/owner.json").exists())
+
+
+class TestComposedFixture(unittest.TestCase):
+    def test_production_lengths_are_not_production_elfs_and_corruption_is_rejected(self):
+        from bbox_composed_fixture import full_payloads
+        data = full_payloads("complete")
+        self.assertEqual([len(x) for x in data.values()], [2, 24384, 9544])
+        self.assertTrue(all(not item.startswith(b"\x7fELF") for item in data.values()))
+        with self.assertRaisesRegex(RuntimeError, "inert fixture pin mismatch"):
+            full_payloads("attestation")
+
+    def test_binding_rejects_missing_and_changed_stream_bytes(self):
+        from bbox_composed_fixture import check_binding, digest, STREAMS
+        with tempfile.TemporaryDirectory() as tmp:
+            attempt = Path(tmp)
+            names = {name: name + "-private.bin" for name in (*STREAMS, "shell")}
+            names.update({name: name + ".json" for name in ("attestation", "staged", "observer", "model-effect", "model-applied", "lane", "request")})
+            binding = {name: digest(filename.encode()) for name, filename in names.items()}
+            self.assertFalse(check_binding(attempt, "ack", binding))
+            for filename in names.values():
+                (attempt / filename).write_bytes(filename.encode())
+            self.assertTrue(check_binding(attempt, "ack", binding))
+            self.assertFalse(check_binding(attempt, "complete", binding))
+            (attempt / names["capture"]).write_bytes(b"changed")
+            self.assertFalse(check_binding(attempt, "ack", binding))

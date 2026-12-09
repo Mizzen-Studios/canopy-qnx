@@ -153,20 +153,23 @@ class PipePort:
             n in self.readers and n + "_err" in self.readers
             and self.children[n].poll() is None for n in names)
 
+    def _trigger_boundary(self):
+        require(not self.trigger_attempted, "trigger already attempted")
+        self.trigger_attempted = True
+        # Conservative veto: if anything appeared since the adapter's
+        # drain, preserve it and reject rather than parsing/retrying.
+        self._drain(self.leftover)
+        self._lifecycle(self.leftover)
+        require(not self.leftover and self._trigger_healthy(),
+                "activity or dead process at trigger boundary")
+
     def request(self, action):
         wire = self.encode(action)
         require(isinstance(wire, bytes) and 1 < len(wire) <= 512
                 and wire.endswith(b"\n") and wire.count(b"\n") == 1,
                 "invalid request frame")
         if action.kind == "single_trigger":
-            require(not self.trigger_attempted, "trigger already attempted")
-            self.trigger_attempted = True
-            # Conservative veto: if anything appeared since the adapter's
-            # drain, preserve it and reject rather than parsing/retrying.
-            self._drain(self.leftover)
-            self._lifecycle(self.leftover)
-            require(not self.leftover and self._trigger_healthy(),
-                    "activity or dead process at trigger boundary")
+            self._trigger_boundary()
         require(self.now_ns() < action.deadline_ns, "pipe write deadline")
         # Nonblocking pipe and <= POSIX minimum PIPE_BUF. No retries (even
         # for EAGAIN); receipt records intent, not confirmed guest delivery.
