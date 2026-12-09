@@ -39,7 +39,7 @@ CAPTURE = """
 import os, pathlib, signal, sys, time
 def stop(*args):
     if mode == 'stop_diagnostic':
-        print('DROPCOUNT: 1', file=sys.stderr, flush=True)
+        os.write(2, b'DROPCOUNT: 1\\n')
     sys.exit(0)
 signal.signal(signal.SIGINT, stop)
 if mode == 'stubborn':

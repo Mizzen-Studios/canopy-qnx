@@ -404,3 +404,11 @@ recorder FIFO/slog2/process events, real restart behavior, complete CAN
 capture/drop accounting at load, byte-identical extraction/browser import,
 or production process-tree reaping and canonical lease ownership from this
 suite. No target slot was consumed.
+
+On the host rehearsal, all five composed outcomes matched their expected
+verdicts. The collector re-read the same bound evidence successfully and
+released the reservation only after cgroup removal. In the disposable
+timeout/loss cases it confirmed reaping after SIGKILL and refused a concurrent
+reservation during the loss case. These are sanitized outcomes; raw logs and
+private receipts remain local. Run the SDK artifact scan from a clean checkout
+because it intentionally scans even ignored receipt files.
