@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import uuid
 
@@ -228,7 +229,9 @@ def recover(channel, pid, result, receipt, *, synthetic=False):
     path = receipt / "incident.json"
     binding = evidence(receipt, path.name, raw)
     capture = receipt / "capture.bin"
-    argv = ["/usr/bin/node", str(ROOT / "tools/incident_pack/verify_bbox.js"), str(path), str(capture), "vcan1"]
+    node = shutil.which("node") if synthetic else "/usr/bin/node"
+    require(node, "Node unavailable for independent verifier")
+    argv = [node, str(ROOT / "tools/incident_pack/verify_bbox.js"), str(path), str(capture), "vcan1"]
     check = subprocess.run(argv + (["--synthetic"] if synthetic else []),
                            capture_output=True, timeout=8, env={"LC_ALL": "C"})
     evidence(receipt, "verifier.stdout", check.stdout)
