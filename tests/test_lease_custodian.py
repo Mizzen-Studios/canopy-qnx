@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 from subprocess import TimeoutExpired
 import tempfile
@@ -24,7 +25,8 @@ class CustodyTest(unittest.TestCase):
             runner.put(self.custody.journal, idle)
 
     def run_attempt(self):
-        self.custody.run(self.attempt, 1, ["false"], lambda _: None)
+        self.custody.run(self.attempt, 1, [sys.executable, "-m", "tests.lease_custody_rehearsal", "_payload",
+                                           str(self.root / self.attempt)], lambda _: None, fixture_caps=True)
 
     def recover(self):
         return self.custody.recover(self.attempt, lambda _: None)

@@ -93,9 +93,13 @@ class StagingChannel:
         while (left := quiet - time.monotonic()) > 0:
             read(min(left, remaining()))
         remaining()
+        data = self._finish_reply(bytes(data), end, cap)
         if strict_lines(data).count(marker) != 1:
             raise ValueError("duplicate staging marker")
         return bytes(data)
+
+    def _finish_reply(self, raw, end, cap):
+        return raw
 
     def disable_echo(self, *, deadline=None):
         self.echo_off = False

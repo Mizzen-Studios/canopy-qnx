@@ -1,3 +1,4 @@
+import sys
 """Fail-closed lease reconciliation without executing a systemd unit."""
 from pathlib import Path
 import tempfile
@@ -49,7 +50,8 @@ class TestLease(unittest.TestCase):
             with runner.Lease(root / "bbox-f1-test-lease") as lease:
                 with patch("tools.bounded_runner.subprocess.Popen", side_effect=FileNotFoundError):
                     with self.assertRaises(FileNotFoundError):
-                        runner.launch(attempt, 1, ["/bin/false"],
+                        runner.launch(attempt, 1, [sys.executable, str(runner.REPO / "tests/bbox_host_integration.py"),
+                                                  "_worker", str(attempt), "complete"], fixture_caps=True,
                                       before_dispatch=lambda: lease.reserve(attempt, "complete"))
             self.assertEqual(runner.reconcile(attempt)["status"], "NOT_DISPATCHED")
             self.assertFalse((root / "bbox-f1-test-lease/owner.json").exists())

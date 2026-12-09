@@ -1,0 +1,293 @@
+"""Guarded CANopy stock F1 staging/observation entry. No trigger or SDK path."""
+import argparse
+from contextlib import contextmanager
+import json
+import os
+from pathlib import Path
+import re
+import select
+import stat
+import subprocess
+import sys
+import time
+import uuid
+
+from .bbox_staging import StagingChannel
+from .bbox_stock_observe import identity_query, open_capture, parse_identity, socket_drops
+from .bbox_stock_plan import launch_argv
+from .bbox_stock_preflight import ELFS, pinned_elf, stock_pins
+from .bounded_runner import put
+from .qnx_host_guard import ATTEMPT, HOST, STATE, boot
+
+GUARD = HOST / "bin/qnx-host-guard"
+QUEUES = HOST / "canopy-f1-queues.json"
+SECONDS = 1020
+PYTHON = "/usr/bin/python3"
+CGROUP = Path("/sys/fs/cgroup")
+PROMPT = b"# "
+
+
+def require(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+def scope_command(unit, command):
+    # A scope registers the locally started process. Unlike a service, the
+    # manager does not exec any worker. No manager RPC is made inside guard.
+    return ["/usr/bin/systemd-run", "--user", "--scope", "--quiet", "--unit", unit,
+            "-p", "CPUQuota=100%", "-p", "MemoryMax=2G", "-p", "MemorySwapMax=0",
+            "-p", "TasksMax=64", "--", "/usr/bin/nice", "-n", "15", *command]
+
+
+def caps(unit):
+    rows = Path("/proc/self/cgroup").read_text().splitlines()
+    require(len(rows) == 1 and rows[0].startswith("0::/"), "cgroup v2 required")
+    relative = rows[0][3:]
+    require(Path(relative).name == unit, "wrong scope")
+    group = CGROUP / relative.lstrip("/")
+    values = {k: (group / k).read_text().strip() for k in
+              ("cpu.max", "memory.max", "memory.swap.max", "pids.max")}
+    quota, period = values["cpu.max"].split()
+    nice = os.getpriority(os.PRIO_PROCESS, 0)
+    require(0 < int(quota) <= int(period) and values["memory.max"] == "2147483648"
+            and values["memory.swap.max"] == "0" and values["pids.max"] == "64"
+            and nice >= 15 and "populated 1" in (group / "cgroup.events").read_text().splitlines(),
+            "effective caps or populated scope not verified")
+    return {"path": relative, "limits": values, "nice": nice}
+
+
+def admission_check(guard):
+    subprocess.run([*guard, "require"], check=True, timeout=4)
+    token = os.environ.get(ATTEMPT, "")
+    require(re.fullmatch("[a-f0-9]{32}", token), "missing attempt binding")
+    return token
+
+
+def private_directory(path):
+    info = path.lstat()
+    require(stat.S_ISDIR(info.st_mode) and info.st_uid == os.getuid()
+            and info.st_mode & 0o077 == 0, "private owned directory required")
+
+
+def host_idle():
+    # The coordinator owns completeness of the inventory and freezes old
+    # entry points. Read-only snapshots cannot replace that freeze.
+    st = QUEUES.lstat()
+    require(stat.S_ISREG(st.st_mode) and st.st_uid == os.getuid()
+            and st.st_mode & 0o077 == 0 and st.st_size <= 16384, "private queue inventory required")
+    queues = json.loads(QUEUES.read_bytes())
+    require(type(queues) is list and queues and len(queues) == len(set(queues))
+            and all(type(q) is str and Path(q).is_absolute() and Path(q) != Path("/")
+                    for q in queues), "absolute reviewed queue directories required")
+    for q in map(Path, queues):
+        require(q.resolve(strict=True) == q and q.is_dir() and not any(q.iterdir()),
+                "queue missing, aliased, or not empty")
+    for proc in Path("/proc").iterdir():
+        if not proc.name.isdecimal():
+            continue
+        try:
+            command = (proc / "comm").read_text().strip()
+            argv0 = (proc / "cmdline").read_bytes().split(b"\0", 1)[0].rsplit(b"/", 1)[-1]
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+        except PermissionError:
+            # Linux comm remains readable across users on the reviewed host.
+            # If it was not read, the census is incomplete.
+            raise RuntimeError("process census inaccessible")
+        require(not command.startswith(("qemu-system", "qemu-kvm", "lkvm"))
+                and not argv0.startswith((b"qemu-system", b"qemu-kvm", b"lkvm")),
+                "conflicting VM process")
+
+
+def stock_capture():
+    link = subprocess.run(["/usr/sbin/ip", "-j", "-d", "link", "show", "dev", "vcan1"],
+                          check=True, capture_output=True, timeout=3)
+    rows = json.loads(link.stdout)
+    require(len(rows) == 1 and rows[0].get("ifname") == "vcan1"
+            and rows[0].get("linkinfo", {}).get("info_kind") == "vcan"
+            and "UP" in rows[0].get("flags", []), "dedicated local vcan required")
+    return open_capture(timestamp=True)
+
+
+def read_prompt(fd, seconds, cap, *, prefix=b""):
+    end = time.monotonic() + seconds
+    data = bytearray(prefix)
+    while not data.endswith(PROMPT) or (len(data) > 2 and data[-3] != 10):
+        remaining = end - time.monotonic()
+        if remaining <= 0 or not select.select([fd], [], [], remaining)[0]:
+            raise TimeoutError("stock serial prompt")
+        chunk = os.read(fd, 8192)
+        require(chunk, "stock serial EOF")
+        data.extend(chunk)
+        require(len(data) <= cap, "stock serial limit")
+    return bytes(data)
+
+
+class StockStaging(StagingChannel):
+    """Exactly one shell prompt is consumed and restored on every exchange."""
+    def _finish_reply(self, raw, end, cap):
+        marker_body, tail = raw.rsplit(b"\n", 1)
+        require(PROMPT.startswith(tail), "unexpected staging tail")
+        read_prompt(self.reader, end - time.monotonic(), 2, prefix=tail)
+        return marker_body + b"\n"
+
+
+def control(channel, body):
+    nonce = uuid.uuid4().hex.encode()
+    marker = b"F1_OK_" + nonce
+    wire = body + b" && printf '\\nF1_OK_%s\\n' '" + nonce + b"'\n"
+    channel.exchange(wire, marker, 20)
+
+
+def observe(channel):
+    nonce = uuid.uuid4().hex.encode()
+    canonical = identity_query(nonce)
+    wire = canonical.rsplit(b"echo E", 1)[0] + b"printf '%s%s\\n' E " + nonce
+    raw = channel._request(wire + b"\n", b"E" + nonce, 15, 8192)
+    first, sep, tail = raw.partition(b"\n")
+    require(sep and first.rstrip(b"\r") == wire, "stock identity echo mismatch")
+    return parse_identity(PROMPT + canonical + b"\n" + tail + PROMPT, nonce)
+
+
+def stage(channel, payloads, guest_dir, receipt):
+    control(channel, b"umask 077; mkdir " + guest_dir.encode())
+    deadline = time.monotonic() + 900
+    report = {}
+    with (receipt / "stage-events.jsonl").open("x") as events:
+        for name, data in payloads:
+            def log(row):
+                events.write(json.dumps({"artifact": name, **row}) + "\n")
+                events.flush()
+                os.fsync(events.fileno())
+            report[name] = channel.stage(data, guest_dir + "/" + name, log,
+                                         deadline - time.monotonic())
+    put(receipt / "staged.json", report)
+    return report
+
+
+@contextmanager
+def child_serial(argv, receipt):
+    with (receipt / "target-stderr.log").open("xb") as err:
+        child = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                 stderr=err, env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})
+        try:
+            os.set_blocking(child.stdout.fileno(), False)
+            os.set_blocking(child.stdin.fileno(), False)
+            yield child
+        finally:
+            if child.poll() is None:
+                child.terminate()
+                try:
+                    child.wait(3)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait(1)
+            put(receipt / "child-joined.json", {"returncode": child.returncode})
+            child.stdin.close()
+            child.stdout.close()
+
+
+def transaction(guard, unit, receipt, *, prepare, idle, capture, inspect):
+    """Shared transaction; production CLI supplies only hard-wired adapters."""
+    token = admission_check(guard)
+    limits = caps(unit)
+    receipt.mkdir(mode=0o700)
+    put(receipt / "started.json", {"boot": boot(), "attempt": token, "scope": limits})
+    argv, payloads = prepare()
+    idle()
+    try:
+        with capture() as bus:
+            require(admission_check(guard) == token, "guard attempt changed")
+            with child_serial(argv, receipt) as child:
+                inspect(child, payloads)
+            require(socket_drops(bus) == 0, "capture dropped frames")
+    finally:
+        idle()
+    put(receipt / "result.json", {"stage_and_observe": "verified", "native_f1_pass": False})
+
+
+def stock_worker(unit, root, ifs, disk, elf_dir):
+    receipt = root / "worker"
+    qtest = receipt / "qtest"
+
+    def prepare():
+        pins = stock_pins(ifs, disk, qtest)
+        del pins["launch_plan_only"]
+        put(receipt / "image-pins.json", pins)
+        files = [(spec[0].removeprefix("canopy-"), pinned_elf(elf_dir / spec[0], spec))
+                 for spec in ELFS]
+        return launch_argv(str(ifs), str(disk), str(qtest)), [("bbox-probe", b"\0\xff"), *files]
+
+    def inspect(child, payloads):
+        reader, writer = child.stdout.fileno(), child.stdin.fileno()
+        read_prompt(reader, 90, 65536)
+        channel = StockStaging(reader, writer, allow_exact_echo=True)
+        before = observe(channel)
+        guest_dir = "/tmp/cb-" + uuid.uuid4().hex[:16]
+        stage(channel, payloads, guest_dir, receipt)
+        require(observe(channel) == before, "stock identity unstable")
+        put(receipt / "observation.json", {"identity": before.__dict__, "guest_execution": False})
+
+    transaction([str(GUARD)], unit, receipt, prepare=prepare, idle=host_idle,
+                capture=stock_capture, inspect=inspect)
+
+
+def verify_terminal(root, state, unit, rc):
+    receipt = root / "worker"
+    start = json.loads((receipt / "started.json").read_bytes())
+    token = start["attempt"]
+    require(re.fullmatch("[a-f0-9]{32}", token), "invalid terminal attempt")
+    terminal = json.loads((state / (token + ".json")).read_bytes())
+    claim = terminal["claim"]
+    require(claim["attempt"] == token and claim["boot"] == start["boot"] == boot()
+            and terminal["verdict"] == "reaped" and terminal["status"] == rc,
+            "guard verdict missing or mismatched")
+    relative = start["scope"]["path"]
+    require(relative.startswith("/") and Path(relative).name == unit
+            and ".." not in Path(relative).parts, "invalid receipt scope")
+    group = CGROUP / relative.lstrip("/")
+    end = time.monotonic() + 3
+    while group.exists():
+        require(time.monotonic() < end, "previously populated scope still present")
+        time.sleep(.05)
+    put(root / "terminal.json", {"attempt": token, "guard": terminal,
+                                 "verified_scope_removed": True, "returncode": rc})
+
+
+def outer(guard, state, root, worker, *, seconds=SECONDS):
+    private_directory(root.parent)
+    root.mkdir(mode=0o700)
+    unit = "canopy-stock-f1-" + uuid.uuid4().hex + ".scope"
+    rc = subprocess.run(scope_command(unit, [*guard, "run", "--seconds", str(seconds),
+                        "--log", str(root / "guard.log"), "--", *worker(unit)])).returncode
+    if (root / "worker" / "started.json").exists():
+        verify_terminal(root, state, unit, rc)
+    if rc == 0:
+        require((root / "terminal.json").is_file() and (root / "worker/result.json").is_file(),
+                "successful result lacks durable cleanup proof")
+    return rc
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("run", "_worker"))
+    for name in ("receipt", "ifs", "disk", "elf_dir"):
+        parser.add_argument(name, type=Path)
+    parser.add_argument("--unit")
+    a = parser.parse_args()
+    os.umask(0o077)
+    require(all(p.is_absolute() and p == p.resolve() for p in (a.receipt, a.ifs, a.disk, a.elf_dir)),
+            "canonical absolute paths required")
+    if a.action == "_worker":
+        require(a.unit and re.fullmatch(r"canopy-stock-f1-[a-f0-9]{32}\.scope", a.unit), "invalid scope")
+        stock_worker(a.unit, a.receipt, a.ifs, a.disk, a.elf_dir)
+        return 0
+    require(a.unit is None, "outer chooses scope")
+    return outer([str(GUARD)], STATE, a.receipt,
+                 lambda unit: [PYTHON, "-m", __spec__.name, "_worker", str(a.receipt),
+                               str(a.ifs), str(a.disk), str(a.elf_dir), "--unit", unit])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -26,6 +26,7 @@ class Workbench(unittest.TestCase):
     def fixture(self, root):
         manifest = json.loads((ROOT / wb.MANIFEST).read_text())
         for name in [wb.MANIFEST, *manifest['files']]:
+            name = wb.ARCHIVE.get(name, name)
             dest = root / name
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, dest)

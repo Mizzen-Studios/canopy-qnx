@@ -98,3 +98,55 @@ flock probes held off through full reap), guardian SIGKILL (raw flock free,
 cooperating entrant refused), deadline escalation, copied-token refusal,
 ordinary status, exec failure, missing journal and inode replacement.
 Existing host CI discovery includes them.
+
+## Checked-in CANopy staging adapter (not admitted)
+
+`tools/bbox_stock_runner.py` replaces the plan-only placement above for the
+**staging and observation portion** of F1. It uses a synchronous systemd
+**scope** around the guard, not a manager-executed service inside it.
+The guarded worker measures the populated cgroup and its CPU (100%),
+memory (2 GiB), swap (0), pids (64) and nice (at least 15); uses the one
+stock argv and frozen image and ELF checks; and directly starts and joins
+the serial child. The 1,020-second guard covers preflight through final
+census. Exact shell echo, nonce-framed identity, the 896-byte line test,
+complete staged file readback, and stability of the original SLM/driver/
+io-sock identities are required. Success also requires matching guard
+attempt and boot in the durable reaped verdict, the same exit status,
+and disappearance of the previously populated scope. A host join is
+not evidence of a clean guest shutdown.
+
+The parent must provision the private, reviewed
+`/home/ubuntu/qnx-host/canopy-f1-queues.json` queue inventory (a nonempty
+JSON list of canonical absolute pending-work directories). Missing,
+nonprivate, nonempty or aliased queue data fail closed. The process and
+queue checks are read-only point-in-time checks; they do not prove the
+freeze, inventory completeness, or that an old manager job cannot start.
+The checkout, pinned input files and their parent paths must remain
+trusted and frozen through dispatch. The target socket path requires a
+sufficiently short receipt parent. Capture requires an already-up local
+`vcan1` (not vxcan); no interface configuration or CAN transmission is
+performed. Guard and target receipts are private.
+
+**Do not spend the stock boot for acceptance using this adapter as-is.**
+There is no recorder execution/arming, FIFO or event attestation, live
+stimulus, test trigger, replacement/loss validation or desk import. The
+source explicitly reports that it did not pass native F1. It does not
+invoke the SDK/offline build route or a replayed acceptance controller.
+
+The active checkout's two old cap wrappers, legacy CAN gate, collector,
+and three-run native launcher refuse dispatch. The old bounded-runner
+CLI cannot launch, and its library/worker allow only known inert fixture
+entry points. Historical source and receipts stay available as evidence,
+not operational instructions. The workbench uses an exact non-executable
+text copy of its old pinned source, with the same manifest hash. Older
+worktrees, local copied launchers, deployed wrappers and queue jobs still
+need to be frozen or retired by the coordinator; they were not modified.
+
+Run `python3 -m tests.bbox_guarded_shape` and
+`python3 -m tests.bbox_guarded_shape deadline` on Linux with cgroup v2
+and a working user manager. Both use a disposable fixture lock/journal
+and a local inert serial child. The successful run read back and
+independently compared 2, 24,384 and 9,544 bytes. The deadline run returned
+124 after the guard reaped the tree. Both had matching durable reaped
+verdicts, empty-by-removal scope evidence and a reusable fixture journal.
+No QNX boot, SDK start, canonical lock or live shared files were touched.

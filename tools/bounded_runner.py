@@ -31,7 +31,20 @@ def read(path):
     return json.loads(path.read_text())
 
 
+def fixture_command(argv):
+    """Allow only shipped host-only entry points, never caller-provided code."""
+    root = Path(__file__).resolve().parents[1]
+    return (type(argv) is list and len(argv) >= 4
+            and argv[0] == sys.executable
+            and ((len(argv) == 5 and argv[1] == str(root / "tests/bbox_host_integration.py")
+                  and argv[2] == "_worker")
+                 or (argv[1:3] == ["-m", "tests.lease_custody_rehearsal"]
+                     and argv[3] in ("_payload", "_custody", "_fd_service"))))
+
+
 def launch(receipt, seconds, argv, env=None, cwd=None, *, fixture_caps=False, before_dispatch=None):
+    if not fixture_caps or not fixture_command(argv):
+        raise RuntimeError("retired raw dispatch; only fixed inert fixtures are allowed")
     receipt = receipt.resolve()
     cwd = Path(cwd or Path.cwd()).resolve()
     if not argv or not 1 <= seconds <= 1800:
@@ -93,7 +106,10 @@ def worker(receipt):
     put(receipt / 'started.json', {'cgroup': rel, 'populated': True, 'pid': os.getpid()})
     launch_config = read(receipt / 'command-private.json')
     argv = launch_config['argv']
-    os.execvpe(argv[0], argv, os.environ | launch_config['env'])
+    if not fixture_command(argv):
+        raise RuntimeError('retired command refused')
+    os.execve(argv[0], argv, {'PATH': '/usr/bin:/bin', 'PYTHONPATH': str(Path(__file__).resolve().parents[1]),
+                           'XDG_RUNTIME_DIR': f'/run/user/{os.getuid()}'})
 
 
 def stopped(receipt):
@@ -157,8 +173,8 @@ def main():
     command = args[end+1:]
     opts = parser.parse_intermixed_args(args[:end])
     if opts.action == 'launch':
-        unit = launch(opts.receipt, opts.seconds, command)
-        print(json.dumps({'status': 'submitted', 'unit': unit, 'receipt': str(opts.receipt)}))
+        print('Retired raw dispatch; no worker started', file=sys.stderr)
+        return 75
     else:
         deadline = time.monotonic() + opts.wait
         while True:

@@ -32,12 +32,6 @@ class NativeGateTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 gate.parse_qnx(text)
 
-    def test_native_caps_are_distinct(self):
-        script=(Path(__file__).parents[1]/'scripts/qemu-native-capped.sh').read_text()
-        self.assertIn('CPUQuota=100%', script)
-        self.assertIn('MemoryMax=1G', script)
-        self.assertIn('nice -n 15', script)
-
 class OfflineEvidenceTests(unittest.TestCase):
     def test_failed_summary_rejected(self):
         sys.path.insert(0, str(Path(__file__).parents[1]/'tools'))

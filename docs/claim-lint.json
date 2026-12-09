@@ -48,7 +48,7 @@
     },
     {
       "path": "docs/workbench/index.html",
-      "sha256": "e127c319c983f9c6d824cc3e7464a73b04d2e4820212103180eed321c89bf19a",
+      "sha256": "59230f93348f44f7485aa4a1e53ed9fa76498f17836fa4b45372a762caca8fbe",
       "claim_authority": "REVIEW.md; occurrence inventory and manual bounded claim review, not automatic semantic proof"
     },
     {
@@ -485,7 +485,7 @@
     },
     {
       "source": "docs/workbench/index.html",
-      "target": "../../tools/native_can_three.py",
+      "target": "native-can-three-source.txt",
       "exists": true
     },
     {

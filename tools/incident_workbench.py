@@ -14,6 +14,7 @@ from native_can_three import parse_qnx
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN = 'docs/acceptance/slm-continuity-20261107'
+ARCHIVE = {'tools/native_can_three.py': 'docs/workbench/native-can-three-source.txt'}
 MANIFEST = 'docs/workbench/recorded-manifest.json'
 # No repin command: a different capture requires explicit reviewed source changes.
 MANIFEST_SHA256 = '36f4c42e48866ba3871b9254a72b1f2d2348b9cb5fc183c72c2da34ee7dc0efa'
@@ -46,7 +47,7 @@ def verify(root=ROOT):
     if manifest['run'] != RUN or manifest['schema'] != 1:
         raise ValueError('unknown run/schema')
     for name, digest in manifest['files'].items():
-        if sha(safe_path(root, name).read_bytes()) != digest:
+        if sha(safe_path(root, ARCHIVE.get(name, name)).read_bytes()) != digest:
             raise ValueError('corrupt/mixed evidence: ' + name)
     folder = safe_path(root, RUN)
     if {p.name for p in folder.iterdir()} != {Path(n).name for n in manifest['files'] if n.startswith(RUN + '/')}:
@@ -131,7 +132,7 @@ def render(result, output, root=ROOT):
                  'The pin protects against accidental corruption/mixing, not an attacker able to edit this verifier.</p>',
                  '<p>' + link(MANIFEST, 'Exact SHA256 evidence manifest') + ' · pinned manifest SHA256 <code>' + esc(MANIFEST_SHA256) + '</code></p>', '<ul>']
         for name, digest in sorted(result['manifest']['files'].items()):
-            body += ['<li>' + link(name) + ' <code>' + esc(digest) + '</code></li>']
+            body += ['<li>' + link(ARCHIVE.get(name, name), name) + ' <code>' + esc(digest) + '</code></li>']
         body += ['</ul>']
     return '''<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">

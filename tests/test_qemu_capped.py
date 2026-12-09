@@ -1,22 +1,31 @@
-import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
+
+from tools import bounded_runner
+
 ROOT = Path(__file__).resolve().parents[1]
-class CappedLauncherTests(unittest.TestCase):
-    def invoke(self, script, args):
-        with tempfile.TemporaryDirectory() as d:
-            mock=Path(d)/'systemd-run'
-            mock.write_text(chr(10).join(['#!/bin/sh',script,'']))
-            mock.chmod(0o700)
-            return subprocess.run([str(ROOT/'scripts/qemu-capped.sh')]+args, env={**os.environ,'PATH':d+':'+os.environ['PATH']},capture_output=True,text=True)
-    def test_exact_cap_and_argument_boundaries(self):
-        p=self.invoke('printf "%s'+chr(92)+'n" "$@"',['qemu-system-x86_64','a b',';not-a-command'])
-        self.assertEqual(p.returncode,0,p.stderr)
-        self.assertEqual(p.stdout.splitlines(),['--user','--scope','--quiet','-p','CPUQuota=200%','-p','MemoryMax=4G','nice','-n','15','qemu-system-x86_64','a b',';not-a-command'])
-    def test_cap_failure_has_no_uncapped_retry(self):
-        self.assertEqual(self.invoke('exit 73',['true']).returncode,73)
-    def test_missing_command(self):
-        p=subprocess.run([str(ROOT/'scripts/qemu-capped.sh')],capture_output=True)
-        self.assertEqual(p.returncode,2)
+
+
+class RetiredLauncherTests(unittest.TestCase):
+    def test_both_wrappers_refuse_without_dispatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            marker = Path(tmp) / "unexpected"
+            for name in ("qemu-capped.sh", "qemu-native-capped.sh"):
+                result = subprocess.run([str(ROOT / "scripts" / name), "/usr/bin/touch", str(marker)],
+                                        capture_output=True, timeout=5)
+                self.assertEqual(result.returncode, 75)
+                self.assertFalse(marker.exists())
+
+    def test_bounded_raw_dispatch_and_forged_fixture_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            receipt = Path(tmp) / "receipt"
+            with self.assertRaisesRegex(RuntimeError, "retired"):
+                bounded_runner.launch(receipt, 10, [sys.executable, "-c", "pass"], fixture_caps=True)
+            result = subprocess.run([sys.executable, "-m", "tools.bounded_runner", "launch",
+                                     str(receipt), "--", "/usr/bin/true"], cwd=ROOT,
+                                    capture_output=True, timeout=5)
+            self.assertEqual(result.returncode, 75)
+            self.assertFalse(receipt.exists())

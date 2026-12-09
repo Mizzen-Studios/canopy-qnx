@@ -15,7 +15,8 @@ class GuestQueryContract(unittest.TestCase):
   s=(ROOT/'tools/build_native_recorder.sh').read_text()
   self.assertIn('native/guest_query.c',s);self.assertIn('guest_query=$CAN_OUT/guest_query',s)
   subprocess.run(['bash','-n',str(ROOT/'tools/build_native_recorder.sh')],check=True)
-  s=(ROOT/'tools/collect_native_incident.py').read_text()
-  self.assertLess(s.index('guest_query serve'),s.index('for number in range'))
-  self.assertIn('guest_query publish',s);self.assertIn('guest-query.txt',s)
-  self.assertIn('no continuous',s.replace('not continuous','no continuous'))
+ def test_legacy_collector_refuses_dispatch(self):
+  result = subprocess.run(['python3', str(ROOT/'tools/collect_native_incident.py')],
+                          capture_output=True, text=True, timeout=5)
+  self.assertNotEqual(result.returncode, 0)
+  self.assertIn('no dispatch', result.stderr)
