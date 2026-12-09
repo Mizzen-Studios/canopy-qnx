@@ -83,7 +83,10 @@ def host_idle():
             and all(type(q) is str and Path(q).is_absolute() and Path(q) != Path("/")
                     for q in queues), "absolute reviewed queue directories required")
     for q in map(Path, queues):
-        require(q.resolve(strict=True) == q and q.is_dir() and not any(q.iterdir()),
+        require(q.resolve(strict=True) == q and q.is_dir() and all(
+            entry.is_file() and not entry.is_symlink()
+            and entry.name.endswith((".sh.done", ".sh.failed-preserved", ".sh.cancelled-boot-emergency"))
+            for entry in q.iterdir()),
                 "queue missing, aliased, or not empty")
     for proc in Path("/proc").iterdir():
         if not proc.name.isdecimal():
