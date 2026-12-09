@@ -56,11 +56,14 @@ class PipePort:
         self._watch(name, child.stdout)
         self._watch(name + "_err", child.stderr)
 
-    def _start(self):
+    def _start_serial(self):
         self.epoch = time.monotonic_ns()
         serial = self.children["serial"]
         self._pipe(serial.stdin)
         self._watch_child("serial", serial)
+
+    def _start(self):
+        self._start_serial()
         capture, ready = self.launch_capture()
         # Track ownership even if pipe registration fails.
         self.children["capture"] = capture
@@ -116,6 +119,10 @@ class PipePort:
                 self.exits.add(name)
                 batch.append((name + "_exit", rc))
 
+    def _wait(self, deadline_ns):
+        select.select(list(self.readers.values()), [], [],
+                      max(0, (deadline_ns - self.now_ns()) / 1e9))
+
     def poll(self, deadline_ns):
         if self.epoch is None:
             self._start()
@@ -126,8 +133,7 @@ class PipePort:
             self._drain(batch)
             self._lifecycle(batch)
             if not batch:
-                select.select(list(self.readers.values()), [], [],
-                              max(0, (deadline_ns - self.now_ns()) / 1e9))
+                self._wait(deadline_ns)
                 self._drain(batch)
                 self._lifecycle(batch)
         except Exception as exc:
@@ -136,6 +142,12 @@ class PipePort:
 
     def start_sender(self):
         self._watch_child("sender", self.launch_sender())
+
+    def _trigger_healthy(self):
+        names = ("serial", "capture", "sender")
+        return self.ready and not self.stopping and all(
+            n in self.readers and n + "_err" in self.readers
+            and self.children[n].poll() is None for n in names)
 
     def request(self, action):
         wire = self.encode(action)
@@ -149,10 +161,7 @@ class PipePort:
             # drain, preserve it and reject rather than parsing/retrying.
             self._drain(self.leftover)
             self._lifecycle(self.leftover)
-            require(not self.leftover and self.ready and not self.stopping
-                    and {"serial", "serial_err", "capture", "capture_err", "sender",
-                         "sender_err"} <= self.readers.keys()
-                    and all(self.children[n].poll() is None for n in ("serial", "capture", "sender")),
+            require(not self.leftover and self._trigger_healthy(),
                     "activity or dead process at trigger boundary")
         require(self.now_ns() < action.deadline_ns, "pipe write deadline")
         # Nonblocking pipe and <= POSIX minimum PIPE_BUF. No retries (even

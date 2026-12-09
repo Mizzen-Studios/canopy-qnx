@@ -62,6 +62,7 @@ class Adapter:
         self.now = -1
         self.capture_pid = None
         self.capture_exit = False
+        self.capture_drops = None
         self.capture_stopping = False
         self.pending = None
         self.reply = None
@@ -137,6 +138,11 @@ class Adapter:
             self.capture_pid = payload
         elif name == "sender_exit":
             self.c.sender_exit(self.now, payload, self.sender_stdout.decode("ascii"))
+        elif name == "capture_drops":
+            require(self.capture_stopping and self.capture_drops is None
+                    and type(payload) is int and payload >= 0, "invalid final drop receipt")
+            self.capture_drops = payload
+            self.r.cleanup["capture_final_drops_zero"] = payload == 0
         elif name == "capture_exit":
             require(type(payload) is int and payload == 0 and self.capture_stopping
                     and not self.capture_exit and not self.buffers["capture"],
@@ -209,7 +215,10 @@ class Adapter:
                 self.port.stop_capture()
             if self.capture_exit:
                 require(not self.buffers["serial"], "truncated serial reply")
-                return self.c.finish_capture(now, stopped_as_expected=True, diagnostics="", drops=0)
+                drops = self.capture_drops
+                if not getattr(self.port, "requires_drop_receipt", False) and drops is None:
+                    drops = 0  # legacy synthetic fixture, not kernel evidence
+                return self.c.finish_capture(now, stopped_as_expected=True, diagnostics="", drops=drops)
         raise Rejected("adapter poll budget exhausted")
 
     def run(self):

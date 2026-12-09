@@ -12,6 +12,7 @@ SLM = b"/proc/boot/slmctl -n /dev/slm-canopy 'active -v'"
 PID = rb"[1-9][0-9]{0,9}"
 SLM_ROW = re.compile(rb"canopy-can[ \t]+/proc/boot/dev-can-linux[ \t]+ACTIVE[ \t]+INITIALIZED[ \t]+(" + PID + rb")")
 PROC_ROW = re.compile(rb"[ \t]*(" + PID + rb")[ \t]+([^ \t]+)(?:[ \t]+.*)?")
+SO_TIMESTAMPNS = 35  # Linux x86-64 SO_TIMESTAMPNS_OLD.
 SO_MEMINFO = 55  # Linux asm-generic/socket.h on the x86-64 host.
 MEMINFO = struct.Struct("=9I")  # linux/sock_diag.h; last field is SK_MEMINFO_DROPS.
 
@@ -57,7 +58,7 @@ def socket_drops(bus):
     return MEMINFO.unpack(data)[-1]
 
 
-def open_capture():
+def open_capture(*, timestamp=False):
     """Receive-only usage; ready only after filter, bind and zero-drop check."""
     iface = "vcan1"
     path = Path("/sys/class/net") / iface
@@ -68,6 +69,8 @@ def open_capture():
         # Standard non-RTR, non-error frames only; match all 11 identifier bits.
         filt = struct.pack("=IIII", 0x123, 0xE00007FF, 0x124, 0xE00007FF)
         bus.setsockopt(socket.SOL_CAN_RAW, socket.CAN_RAW_FILTER, filt)
+        if timestamp:
+            bus.setsockopt(socket.SOL_SOCKET, SO_TIMESTAMPNS, 1)
         bus.setblocking(False)
         bus.bind((iface,))
         require(socket_drops(bus) == 0, "capture drops at bind")

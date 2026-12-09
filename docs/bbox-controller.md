@@ -175,3 +175,54 @@ untracked). Tape SHA-256:
 `6d5bde2fcd74249c9dcde6fb7d02748eed7accc0d3fbaf550a36508440907d0f`.
 The two reports have SHA-256
 `fabe9c5175e1b746802f6b70570d78c5e59582b8cd471b7f172b42087764c472`.
+
+## Bounded socket capture and stock gate rehearsal — HOST ONLY
+
+The socket port owns a receive-only capture socket; readiness follows filter,
+timestamp setup, bind and a zero-drop check. It rejects malformed CAN datagrams
+and timestamp metadata. It preserves receive order and checks
+`SO_MEMINFO/SK_MEMINFO_DROPS` even if no new datagram arrives. Stop requires
+a 50 ms quiet interval within a hard 500 ms bound, a final counter sample and
+socket close. A nonzero or unavailable final count cannot pass. This does
+not measure loss upstream of the socket or close the final-check/write race.
+
+Run `python3 -m unittest discover -s tests -p 'test_bbox*.py' -v`. The
+socket fixture uses local AF_UNIX datagrams with real kernel timestamps, a
+nominal 200 Hz stimulus, synthetic serial and 2,000 stimulus / 1,989 echo
+rows. These are not PF_CAN or QNX measurements. The stock preflight stub
+covers launch arguments, caps, socket path, ELF and image pins, lease and
+census ordering, overlay/readback/recorder gates, and teardown verdicts.
+Fault injections cover every gate and cleanup observation. Stubs supply
+simulated receipts; a pass means gate order and failure handling worked, not
+that a real target or lease was exercised. The historical five-frame
+collector is not a fallback F1 runner.
+
+### Launch and cleanup review (not an admission)
+
+The exact stock QEMU argument list is rendered, not executed, by
+`tools/bbox_stock_plan.py:launch_argv`. Bind it to the Dec 8 take 2 IFS/disk
+SHA-256 pins in that module and the two private ELF pins in the
+[SDK receipt](acceptance/bbox-sdk-a73d658d-20261208/RESULT.md). Use the
+existing raw IDE snapshot overlay, one vCPU, 512 MiB guest, capped TCG,
+isolated vcan1 and a new private qtest socket path of at most 107 bytes.
+No stock guest, SDK or shared lease was used in this rehearsal.
+
+Before admission, put the launcher and every owned child in one separately
+named, capped, time-limited user systemd unit; retain the unit and cgroup
+identities in the private attempt receipt so an operator can stop the exact
+unit after a caller disconnect. Verify caps, lease and empty census before
+spawn; handoff is forbidden until the launcher and children are joined,
+recursive cgroup emptiness and the final QEMU census are verified, and the
+canonical lock release is confirmed. Make the final empty observation
+before cgroup removal or capture a separate positive supervisory receipt;
+missing cgroup files alone are not proof. Stop the specific owned unit, not
+all QEMU processes, and never unlink the shared lock file. Guest hang is
+detection-only for the F1 controller (no follow-up guest action). Review the
+durable supervisor and live serial bridge before spending the boot slot.
+
+Remaining host work: wire bounded serial commands and status acknowledgments
+to the controller, rehearse the integrated supervisor/cleanup via disposable
+host children, and test independent loss checking against the exact capture
+format. The approved boot would still need the overlay and byte probes, ELF
+readbacks, real FIFO/slog2/process events, genuine identity and recovery,
+incident verification and same-byte browser import. C6 is unchanged.
