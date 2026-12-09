@@ -289,3 +289,58 @@ descendants must remain in one service; no borrowed lease or nested QEMU unit.
 
 See the [host-only staging result](acceptance/bbox-staging-host-20261209/RESULT.md)
 for proof and outstanding target gates.
+
+## Same-PTY and leased supervisor rehearsal — HOST ONLY
+
+`tests/bbox_host_integration.py` runs three fixed disposable fixtures on Linux
+with a user systemd manager and cgroup v2. It accepts no image, ELF, command,
+serial device, CAN interface, or shared lease arguments. Its reservation is
+exclusive to this checkout's rehearsal; it is not the production lock.
+
+```sh
+export PYTHONPATH=.
+python3 tests/bbox_host_integration.py launch .local/NEW-OBSERVE observe
+python3 tests/bbox_host_integration.py collect .local/NEW-OBSERVE
+```
+
+The same PTY stages and reads back three fixed non-executable byte fixtures
+under one 7 s budget, then hands off exclusively to the read-only observer.
+The adapter has its existing 1 s readiness and 14 s total deadlines; a
+separate in-memory fixture campaign has a 3 s acceptance budget. The
+observer must veto the existing simulated trigger before delivery; that
+veto is not itself an incident pass. Only the separate deterministic
+record/replay fixtures exercise the complete controller outcome matrix.
+
+Repeat with fresh receipt directories and `timeout` or `loss` instead of
+`observe`. For `loss`, wait for `descendants.json` and send SIGKILL to
+**only the main process of the exact fixture unit** recorded in
+`request.json`, via `systemctl --user kill --kill-whom=main --signal=SIGKILL UNIT`.
+For `timeout`, do not send any signal. Both force cleanup of a disposable
+child and grandchild that start in a separate session and ignore TERM. A
+second launch must refuse while the reservation is held. The entire unit
+has a 55 s runtime cap (12 s in `timeout`), 10 s stop grace, control-group
+kill, 1 CPU, 2 GiB memory, no swap, nice 15, 16 tasks and a 1 MiB per-file
+limit.
+
+`collect` requires an independent stop-phase receipt with the verifier as
+the only task, final cgroup emptiness, and disappearance of all recorded
+fixture PID/start-time identities. It durably records the verdict before
+releasing the reservation. Exit 0 means the host fixture passed, 1 means
+failed but reaped, and 2 means unconfirmed; a missing or partial census
+keeps the reservation fail-closed. Never remove the guard or resubmit an
+ambiguous request; retain the original attempt and inspect its exact unit
+and receipts. There is no automatic lease expiry. Prior receipts are not
+overwritten.
+
+Observed: normal host fixture passed (ten deterministic cases); forced
+controller loss and timeout both rejected concurrent admission and returned
+`FAILED_REAPED` with SIGKILL, positive stop proof and recorded PIDs gone
+before lease release. Private receipts and raw streams were not published.
+
+This is **not** a target runner. Before the separately reserved target slot,
+the coordinator still needs to review native serial prompt/echo and overlay
+behavior, image/ELF pin enforcement and ABI, a separately admitted
+production lease and census/reap path, bounded native acknowledgement and
+readback, actual FIFO/slog2/process-event and capture behavior, independently
+verified incident bytes and the same-byte browser import. No target slot
+was consumed.

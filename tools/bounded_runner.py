@@ -31,7 +31,7 @@ def read(path):
     return json.loads(path.read_text())
 
 
-def launch(receipt, seconds, argv, env=None, cwd=None):
+def launch(receipt, seconds, argv, env=None, cwd=None, *, fixture_caps=False):
     receipt = receipt.resolve()
     cwd = Path(cwd or Path.cwd()).resolve()
     if not argv or not 1 <= seconds <= 1800:
@@ -48,6 +48,7 @@ def launch(receipt, seconds, argv, env=None, cwd=None):
             raise ValueError('control character in service path')
         return '"' + s.replace('\\', '\\\\').replace('"', '\\"').replace('%', '%%').replace('$', '$$') + '"'
     stop = ' '.join(map(quote, [*entry, '_stop', str(receipt)]))
+    extra = ['-p', 'TasksMax=16', '-p', 'LimitFSIZE=1M'] if fixture_caps else []
     cmd = ['systemd-run', '--user', '--quiet', '--unit=' + unit,
            '--working-directory=' + str(cwd).replace('%', '%%'), '--expand-environment=no',
            '-p', 'Type=exec', '-p', 'Restart=no', '-p', 'KillMode=control-group',
@@ -57,7 +58,7 @@ def launch(receipt, seconds, argv, env=None, cwd=None):
            '-p', 'Nice=15', '-p', 'UMask=0077', '-p', 'StandardInput=null',
            '-p', 'StandardOutput=null',
            '-p', 'StandardError=append:' + str(receipt / 'stderr-private.log').replace('%', '%%'),
-           '-p', 'ExecStopPost=' + stop, '--', *entry, '_run', str(receipt)]
+           *extra, '-p', 'ExecStopPost=' + stop, '--', *entry, '_run', str(receipt)]
     try:
         outcome = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
     except subprocess.TimeoutExpired:
@@ -85,6 +86,17 @@ def worker(receipt):
 
 def stopped(receipt):
     values = {k: os.environ.get(k) for k in ('SERVICE_RESULT', 'EXIT_CODE', 'EXIT_STATUS')}
+    # Positive stop-phase observation independently of cgroup removal.
+    # Keep legacy collection semantics; a lane may require this extra proof.
+    start = receipt / 'started.json'
+    if start.is_file():
+        rel = read(start)['cgroup']
+        actual = Path('/proc/self/cgroup').read_text().splitlines()
+        if '0::' + rel in actual and Path(rel).name == read(receipt / 'request.json')['unit']:
+            group = CGROUP / rel.lstrip('/')
+            only_self = ((group / 'cgroup.procs').read_text().split() == [str(os.getpid())]
+                         and not any(path.is_dir() for path in group.iterdir()))
+            put(receipt / 'stop-scope.json', {'cgroup': rel, 'verifier_only': only_self})
     put(receipt / 'terminal.json', values)
 
 

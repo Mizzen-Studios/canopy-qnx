@@ -78,13 +78,17 @@ class StagingChannel:
             raise ValueError("duplicate staging marker")
         return bytes(data)
 
-    def disable_echo(self):
+    def disable_echo(self, *, deadline=None):
         self.echo_off = False
+
+        def budget():
+            return 20 if deadline is None else min(20, deadline - time.monotonic())
+
         marker = ("ECHO_SET_" + uuid.uuid4().hex).encode()
-        self._request(b"stty -echo && printf '\\n%s\\n' '" + marker + b"'\n", marker, 20)
+        self._request(b"stty -echo && printf '\\n%s\\n' '" + marker + b"'\n", marker, budget())
         marker = ("ECHO_CHECK_" + uuid.uuid4().hex).encode()
         wire = b"stty -a && printf '\\n%s\\n' '" + marker + b"'\n"
-        reply = self._request(wire, marker, 20)
+        reply = self._request(wire, marker, budget())
         tokens = re.split(rb"[\s;]+", reply)
         if wire.strip() in reply or tokens.count(b"-echo") != 1 or b"echo" in tokens:
             raise ValueError("unable to verify tty echo disabled")

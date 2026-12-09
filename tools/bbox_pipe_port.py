@@ -71,6 +71,10 @@ class PipePort:
         self._watch_child("capture", capture)
         self._watch("ready", ready)
 
+    @staticmethod
+    def _read(file):
+        return os.read(file.fileno(), READ)
+
     def _drain(self, batch):
         # A finite read per ready FD per round avoids starving stderr. The
         # adapter rejects on overflow; do not indefinitely drain a noisy child.
@@ -83,7 +87,7 @@ class PipePort:
                 if file not in files:
                     continue
                 try:
-                    data = os.read(file.fileno(), READ)
+                    data = self._read(file)
                 except BlockingIOError:
                     continue
                 if not data:
