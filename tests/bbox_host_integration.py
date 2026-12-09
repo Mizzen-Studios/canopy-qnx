@@ -21,6 +21,7 @@ from test_bbox_serial import SHELL
 from test_bbox_socket_port import PACED, pair
 from bbox_composed_fixture import ComposedPort, FRAME_SENDER, full_payloads, verify, check_binding, digest
 from tools.bbox_rehearsal import Adapter, require
+from tools.bbox_reap import pid_birth as birth, positively_reaped
 from tools.bbox_serial import ReadOnlySerialPort
 from tools.bbox_staging import StagingChannel
 from tools.bounded_runner import collect, launch, put, read
@@ -71,12 +72,6 @@ class Lease:
         finally:
             os.close(fd)
 
-
-def birth(pid):
-    try:
-        return int(Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[19])
-    except FileNotFoundError:
-        return None
 
 
 class FixturePTYPort(ReadOnlySerialPort):
@@ -302,7 +297,8 @@ def reconcile(receipt):
             return None
         start = read(receipt / "started.json")
         stop = receipt / "stop-scope.json"
-        if not stop.is_file() or read(stop) != {"cgroup": start["cgroup"], "verifier_only": True}:
+        terminal = receipt / "terminal.json"
+        if not stop.is_file() or not terminal.is_file():
             return None
         # An unpopulated cgroup does not itself prove that zombie task
         # identities were reaped. Corroborate the complete fixture census.
@@ -328,13 +324,10 @@ def reconcile(receipt):
             if len(descendants) != 2 or set(identities) & set(descendants):
                 return None
             identities.update(descendants)
-        if (str(start["pid"]) not in identities or
-                len(identities) != len(expected) + (2 if scenario in ("timeout", "loss") else 0)):
+        if len(identities) != len(expected) + (2 if scenario in ("timeout", "loss") else 0):
             return None
-        if (Path("/sys/fs/cgroup") / start["cgroup"].lstrip("/")).exists():
-            return None
-        if any(type(seen) is not int or seen <= 0 or birth(pid) == seen
-               for pid, seen in identities.items()):
+        if not positively_reaped(read(receipt / "request.json"), start, read(terminal),
+                                 read(stop), result, identities):
             return None
         if (receipt / "scratch.json").is_file():
             scratch = Path(read(receipt / "scratch.json")["path"])

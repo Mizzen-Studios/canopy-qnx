@@ -389,13 +389,74 @@ missing synthetic ACK **after proven application** (no retry); no replacement
 identity; a missing capture row; and a mismatched inert payload pin before
 spawn. Timeout and killed-controller tests report `FAILED_REAPED`, not a pass.
 
-The echo-enabled Linux PTY suite (`test_bbox_echo_probe.py`) runs the 896-byte
-probe with terminal echo enabled. Echo alone and echo with a stale ACK must
-stop before init; echo plus fresh standalone ACKs is not sufficient to pass
-a corrupted `od` readback. This exercises framing separately from the
-existing echo-off prerequisite. It supplies no fallback if the stock shell
-echoes the probe without a fresh receipt, and does not establish that stock
-QNX accepts an 896-byte line.
+### Exact echoed commands are not receipts
+
+EDU R3's sanitized forensic analysis (EDU commit
+`9d7a2a0f31f87710821cf123c59d58e8041037e9`) found both an exact echoed
+896-byte command and its independently printed standalone ACK. The old
+policy rejected the command because it echoed, not because the ACK was absent.
+EDU did not go on to prove stock ELF transfer or readback.
+
+The opt-in CANopy policy does not change tty state. An already isolated,
+prompt-free channel may return one exact initial command line (LF or CRLF).
+Nothing else is stripped except blank lines. Its complete ACK must be
+standalone and unique with the current per-file random nonce, sequence and
+offset; the ACK literal is never on the wire. No retries. Prompt prefixes,
+terminal controls, extra/duplicate/stale lines and incomplete or out-of-budget
+replies fail. A bounded quiet tail catches adjacent duplicates; a stale frame
+in the next exchange fails there, not as its ACK. Distinct readback framing
+requires begin/end, successful od status, and done, followed by host
+comparison with every original byte. No chmod or execution occurs in staging;
+a failure poisons the channel. Clean prompt/echo behavior and pacing are
+still target gates, not inferred from EDU or Linux.
+
+A Linux PTY with terminal echo left on staged the pinned retained CANopy
+artifacts as non-executable data. Every command was observed echoed exactly,
+including the production readback command. Full requested lengths (LF
+included), not shortened substitute commands:
+
+| Artifact | Bytes | ACKs | Probe | Init | Data command lengths | od |
+| --- | ---: | ---: | ---: | ---: | --- | ---: |
+| probe | 2 | 3 | 896 | 132 | 128 | 283 |
+| bbox | 24,384 | 129 | 896 | 126 | 884–888 | 277 |
+| bbox-ctl | 9,544 | 52 | 896 | 130 | 666, 888–890 | 281 |
+
+All three full byte comparisons and independent host file checks passed
+(23.045 s total); the shell was joined and scratch files removed. PTY
+negatives reject echo alone, echo with stale ACK, and real od output from
+corrupted bytes even after fresh ACKs. Raw serial, nonce, binaries and local
+receipt paths are not published.
+
+### Offline staging and detached custody
+
+A disposable qcow2 over a synthetic read-only raw backing file passed
+`qemu-img check` and exact logical comparison before writes. This proves
+only the block overlay. A read-only inspection of the pinned stock disk
+found partition types b1/b2/b3; the host probe did not positively identify
+the filesystems, and no trusted host-side writable filesystem tool was
+verified. Do not mount, build, or inject files into either stock artifact.
+An offline candidate would need a separately reviewed writable filesystem
+tool on a disposable overlay, stock hashes before and after, full independent
+file readback, and subsequent separately authorized native mount and ABI proof.
+
+The host collector now binds the positive stop observer and terminal outcome
+to the exact requested unit/cgroup, requires removal (not merely
+`populated 0`), and rejects incomplete or still-present PID/start-time
+identities, including zombies. A real detached disposable timeout returned
+`FAILED_REAPED`; a concurrent fixture reservation was refused and the
+original reservation was released only after durable verdict and positive
+reap proof.
+
+The fixture reservation is not the canonical lease. Current shared users
+take a plain flock; if a production worker is its sole holder, SIGKILL
+releases it before external stop verification. Do not deploy that design.
+Production needs a custodian outside the payload cgroup that acquires
+before dispatch and holds through independent reap and final process census;
+to fail closed if the custodian itself dies, all canonical participants must
+also honor a durable unresolved-attempt guard under that same lock. Review
+shared admission integration and test supervisor/custodian loss, uncertain
+dispatch, incomplete census, reservation recovery and independent release
+before installing anything. No canonical lease was touched here.
 
 **Native candidate: HOLD.** The branch has no admitted stock target runner.
 Do not infer native serial prompt/echo, line length and accepted pacing,

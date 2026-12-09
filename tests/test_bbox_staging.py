@@ -19,7 +19,7 @@ class StagingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as root:
             path = Path(root)
             # Every byte and more than one chunk, plus the second destination.
-            rehearse(path, [("bbox", bytes(range(256))), ("bbox-ctl", b"\x00\xff")])
+            rehearse(path, [("bbox", bytes(range(256))), ("bbox-ctl", b"\x00\xff")], echo=True)
             result = json.loads((path / "result.json").read_text())
             self.assertEqual(result["status"], "VERIFIED")
             self.assertTrue(result["shell_joined"] and result["temporary_files_removed"])
