@@ -72,6 +72,30 @@ def private_directory(path):
             and info.st_mode & 0o077 == 0, "private owned directory required")
 
 
+def terminal_transfer(entry):
+    """A historical EDU transfer is inert only with its matching result."""
+    if not entry.name.endswith(".done"):
+        return False
+    result = entry.parent.parent / (entry.stem + ".result.json")
+    try:
+        for path in (entry, result):
+            st = path.lstat()
+            if not stat.S_ISREG(st.st_mode) or st.st_size > 65536 or st.st_nlink != 1:
+                return False
+        job, receipt = (json.loads(path.read_bytes()) for path in (entry, result))
+        return (type(job) is dict and type(receipt) is dict
+                and job.get("kind") == receipt.get("kind") == "transfer"
+                and receipt.get("id") == entry.stem and receipt.get("status") == "DONE"
+                and type(receipt.get("bytes")) is int and receipt["bytes"] >= 0
+                and isinstance(job.get("sha256"), str)
+                and re.fullmatch(r"[0-9a-f]{64}", job["sha256"]) is not None
+                and job["sha256"] == receipt.get("source_sha256")
+                and all(isinstance(job.get(k), str) and job[k]
+                        and job[k] == receipt.get(k) for k in ("source", "target")))
+    except (OSError, ValueError):
+        return False
+
+
 def host_idle():
     # The coordinator owns completeness of the inventory and freezes old
     # entry points. Read-only snapshots cannot replace that freeze.
@@ -83,11 +107,14 @@ def host_idle():
             and all(type(q) is str and Path(q).is_absolute() and Path(q) != Path("/")
                     for q in queues), "absolute reviewed queue directories required")
     for q in map(Path, queues):
-        require(q.resolve(strict=True) == q and q.is_dir() and all(
-            entry.is_file() and not entry.is_symlink()
-            and entry.name.endswith((".sh.done", ".sh.failed-preserved", ".sh.cancelled-boot-emergency"))
-            for entry in q.iterdir()),
-                "queue missing, aliased, or not empty")
+        require(q.resolve(strict=True) == q and q.is_dir(),
+                f"queue missing or aliased: {q.name}")
+        for entry in sorted(q.iterdir()):
+            require(entry.is_file() and not entry.is_symlink()
+                    and (entry.name.endswith((".sh.failed-preserved",
+                                              ".sh.cancelled-boot-emergency"))
+                         or terminal_transfer(entry)),
+                    f"unverified queue entry: {entry.name}")
     for proc in Path("/proc").iterdir():
         if not proc.name.isdecimal():
             continue

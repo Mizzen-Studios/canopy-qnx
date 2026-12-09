@@ -36,11 +36,28 @@ class QueueFreezeTest(unittest.TestCase):
         self.write_inventory()
         receipts = {self.queues[i] / ("job.sh." + status): b"fixture receipt"
                     for i, status in enumerate(
-                        ("done", "failed-preserved", "cancelled-boot-emergency"))}
+                        ("failed-preserved", "cancelled-boot-emergency"))}
         for path, data in receipts.items():
             path.write_bytes(data)
         runner.host_idle()
         self.assertEqual({p: p.read_bytes() for p in receipts}, receipts)
+
+    def test_old_transfer_requires_matching_terminal_receipt(self):
+        self.write_inventory()
+        done = self.queues[2] / "002-transfer.done"
+        record = {"kind": "transfer", "source": "/source", "target": "/target"}
+        done.write_text(json.dumps(dict(record, sha256="a" * 64)))
+        with self.assertRaisesRegex(RuntimeError, "unverified queue entry: 002-transfer.done"):
+            runner.host_idle()
+        receipt = self.root / "002-transfer.result.json"
+        receipt.write_text(json.dumps(dict(record, id=done.stem, status="DONE",
+                                           source_sha256="a" * 64, bytes=2)))
+        runner.host_idle()
+        unknown = self.queues[2] / "003-unknown.done"
+        unknown.write_text("{}")
+        with self.assertRaisesRegex(RuntimeError, "unverified queue entry: 003-unknown.done"):
+            runner.host_idle()
+        self.assertEqual(unknown.read_text(), "{}")
 
     def test_absent_inventory_refused(self):
         with self.assertRaises(FileNotFoundError):
@@ -68,11 +85,11 @@ class QueueFreezeTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "aliased"):
             runner.host_idle()
         self.write_inventory()
-        for name in ("job.sh", "job.sh.running", "command.json", "job.tmp"):
+        for name in ("job.sh", "job.sh.running", "command.json", "job.tmp", "job.sh.done"):
             with self.subTest(name=name):
                 pending = self.queues[0] / name
                 pending.write_bytes(b"preserve me")
-                with self.assertRaisesRegex(RuntimeError, "not empty"):
+                with self.assertRaisesRegex(RuntimeError, "unverified queue entry"):
                     runner.host_idle()
                 self.assertEqual(pending.read_bytes(), b"preserve me")
                 pending.unlink()
