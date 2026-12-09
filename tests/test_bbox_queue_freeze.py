@@ -32,14 +32,15 @@ class QueueFreezeTest(unittest.TestCase):
             self.queues if queues is None else queues)]))
         self.manifest.chmod(0o600)
 
-    def test_present_preserves_terminal_receipts(self):
+    def test_preserved_launch_scripts_still_refuse(self):
         self.write_inventory()
         receipts = {self.queues[i] / ("job.sh." + status): b"fixture receipt"
                     for i, status in enumerate(
                         ("failed-preserved", "cancelled-boot-emergency"))}
         for path, data in receipts.items():
             path.write_bytes(data)
-        runner.host_idle()
+        with self.assertRaisesRegex(RuntimeError, "unverified queue entry"):
+            runner.host_idle()
         self.assertEqual({p: p.read_bytes() for p in receipts}, receipts)
 
     def test_old_transfer_requires_matching_terminal_receipt(self):

@@ -1,6 +1,7 @@
 """Guarded CANopy stock F1. Recorder mode needs coordinator one-use admission."""
 import argparse
 from contextlib import contextmanager
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -73,16 +74,38 @@ def private_directory(path):
 
 
 def terminal_transfer(entry):
-    """A historical EDU transfer is inert only with its matching result."""
+    """Recognize only reviewed EDU job kinds with a bound terminal result."""
     if not entry.name.endswith(".done"):
         return False
     result = entry.parent.parent / (entry.stem + ".result.json")
     try:
         for path in (entry, result):
             st = path.lstat()
-            if not stat.S_ISREG(st.st_mode) or st.st_size > 65536 or st.st_nlink != 1:
+            if not stat.S_ISREG(st.st_mode) or st.st_size > (1048576 if path == result else 65536) or st.st_nlink != 1:
                 return False
         job, receipt = (json.loads(path.read_bytes()) for path in (entry, result))
+        if (type(job) is not dict or type(receipt) is not dict
+                or receipt.get("id") != entry.stem or receipt.get("status") != "DONE"
+                or job.get("kind") != receipt.get("kind")):
+            return False
+        kind = job.get("kind")
+        if kind == "send":
+            text = job.get("text")
+            return (isinstance(text, str) and text == receipt.get("text")
+                    and isinstance(receipt.get("output"), str)
+                    and hashlib.sha256(text.encode()).hexdigest() in
+                    (REPO / "tools/bbox_edu_serial_commands.txt").read_text().splitlines())
+        if kind == "guest-shutdown":
+            return (set(job) == {"kind"} and isinstance(receipt.get("output"), str)
+                    and "F2_GUEST_SHUTDOWN" in receipt["output"].splitlines())
+        if kind == "fast-transfer":
+            return (type(job.get("bytes")) is int and job["bytes"] >= 0
+                    and type(receipt.get("bytes")) is int and job["bytes"] == receipt["bytes"]
+                    and isinstance(job.get("sha256"), str)
+                    and re.fullmatch(r"[0-9a-f]{64}", job["sha256"]) is not None
+                    and job["sha256"] == receipt.get("sha256")
+                    and receipt.get("verified_before_execution") is True
+                    and receipt.get("integrity_method") == "guest-od-exact-byte-compare-host-sha256")
         return (type(job) is dict and type(receipt) is dict
                 and job.get("kind") == receipt.get("kind") == "transfer"
                 and receipt.get("id") == entry.stem and receipt.get("status") == "DONE"
@@ -106,15 +129,15 @@ def host_idle():
     require(type(queues) is list and queues and len(queues) == len(set(queues))
             and all(type(q) is str and Path(q).is_absolute() and Path(q) != Path("/")
                     for q in queues), "absolute reviewed queue directories required")
+    refusals = []
     for q in map(Path, queues):
-        require(q.resolve(strict=True) == q and q.is_dir(),
-                f"queue missing or aliased: {q.name}")
-        for entry in sorted(q.iterdir()):
-            require(entry.is_file() and not entry.is_symlink()
-                    and (entry.name.endswith((".sh.failed-preserved",
-                                              ".sh.cancelled-boot-emergency"))
-                         or terminal_transfer(entry)),
-                    f"unverified queue entry: {entry.name}")
+        if not q.is_dir() or q.resolve() != q:
+            refusals.append(f"queue missing or aliased: {q}")
+            continue
+        refusals.extend(f"unverified queue entry: {entry.name} ({q})"
+                        for entry in sorted(q.iterdir())
+                        if not terminal_transfer(entry))
+    require(not refusals, "\n".join(refusals))
     for proc in Path("/proc").iterdir():
         if not proc.name.isdecimal():
             continue

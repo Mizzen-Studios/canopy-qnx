@@ -29,3 +29,32 @@ class TerminalTransfer(unittest.TestCase):
             self.assertFalse(terminal_transfer(done))
             done.write_text(json.dumps({"kind": "command"}))
             self.assertFalse(terminal_transfer(done))
+
+    def test_other_terminal_kinds(self):
+        fixtures = [
+            ("send", {"text": "\x03"}, {"text": "\x03", "output": ""}),
+            ("guest-shutdown", {}, {"output": "F2_GUEST_SHUTDOWN\n"}),
+            ("fast-transfer", {"sha256": "a"*64, "bytes": 4},
+             {"sha256": "a"*64, "bytes": 4, "verified_before_execution": True,
+              "integrity_method": "guest-od-exact-byte-compare-host-sha256"}),
+        ]
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            queue = root / "queue"
+            queue.mkdir()
+            for kind, req, evidence in fixtures:
+                with self.subTest(kind=kind):
+                    job = queue / f"{kind}.done"
+                    job.write_text(json.dumps(dict(req, kind=kind)))
+                    receipt = root / f"{kind}.result.json"
+                    record = dict(evidence, kind=kind, id=kind, status="DONE")
+                    receipt.write_text(json.dumps(record))
+                    self.assertTrue(terminal_transfer(job))
+                    receipt.write_text(json.dumps(dict(record, status="RUNNING")))
+                    self.assertFalse(terminal_transfer(job))
+                    receipt.write_text(json.dumps(record))
+                    if kind == "send":
+                        job.write_text(json.dumps(dict(kind=kind, text="qemu-system-x86_64")))
+                        record["text"] = "qemu-system-x86_64"
+                        receipt.write_text(json.dumps(record))
+                        self.assertFalse(terminal_transfer(job))
