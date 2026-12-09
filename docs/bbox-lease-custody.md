@@ -83,3 +83,57 @@ accepted the original only after positive stop and removal. CI unit tests
 also cover missing/invalid journal, replacement inode, pre-exec failure,
 ambiguous dispatch, boot change and verdict/idle write ordering. No
 canonical lock, SDK, QEMU, CAN traffic, native trigger or C6 was used.
+
+### Inherited flock: complementary fixture, not an admission gate
+
+The same rehearsal also launches a detached inert service which starts a
+lease owner. The owner takes a disposable flock and explicitly passes its
+open file description to the actual `sleep` payload with `pass_fds`. It
+does not issue `LOCK_UN`. After a pidfd-bound SIGKILL of the owner, an
+independent nonblocking flock still conflicts. After a pidfd-bound SIGKILL
+of the payload, that same probe acquires the flock while the other service
+process is still alive. This demonstrates both the extra custody and its
+limit: it extends only to processes retaining that open file description,
+not to a service, descendants in general, or completion of cleanup.
+
+The fixture's transfer is entirely **inside** the detached service.
+`systemd-run --user` in the current CANopy bounded runner sends a request
+to the manager; passing an fd to the client alone does not install it in
+the manager-spawned worker. This fixture does not change that boundary or
+the external custodian. A production fd-transfer adapter would have to
+bind the receiving worker to the exact guarded attempt and verify that the
+actual native exec retains the fd. The journal and positive recovery
+requirements would remain necessary even with such an adapter.
+
+### Required cutover coverage
+
+- CANopy: `tools/bounded_runner.py launch` is a raw dispatch surface;
+  `tools/collect_native_incident.py` and executable acceptance controllers
+  have separate admission paths. Include the host stock/offline
+  `owner.sh` → `launcher.py` route; do not count an after-handoff free-lock
+  probe as an admission check.
+- EDU: `tools/edu.py` and `tools/edu_split.py` acquire via
+  `scripts/stock_lease.py`; `tools/edu_shared_boot.py` and
+  `tools/edu_f2_target.py` participate under the split/batch lease.
+  Include the `scripts/learner_{lab,session,setup,stock}.py` and
+  `scripts/stock_{chain,console,sdk_owner,build_owner}.py` routes and
+  exported standalone copies. A probe that merely observes somebody else's
+  flock is not an attempt-bound handoff.
+- HostShare: `tools/run-native-suite.py`, `tools/native-f0.py`,
+  `tools/run-hostshare-{native,mount}.py`, `tools/run-native-readonly.py`,
+  and `tools/finalize-{irq-wave,mount-wave,stock-repeat}.py` must be
+  covered or disabled. The local R2 `run.py` passes an acquired fd to
+  `stock_sdk_owner.py`, but the latter starts the controller without
+  forwarding that fd. A separate controller or direct launch remains
+  outside that custody.
+- The host `guestctl*.py` and per-attempt copied controllers are direct
+  launch surfaces downstream of those wrappers. Gate or restrict them too;
+  guarding only the repository wrapper leaves copies/operator entry points
+  unaffected. Inventory scheduled jobs, queues and standalone copies in
+  the approved cutover window; source inspection is not a quiescence proof.
+
+No live paths were invoked during this inspection. Shared cutover is
+blocked on authority to restrict or replace those paths, a common durable
+journal and attempt-bound handoff, and representative tests for every
+remaining entry point (including manager loss and incomplete descendant
+evidence). No stock slot is admitted based on this rehearsal.

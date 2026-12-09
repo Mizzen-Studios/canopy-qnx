@@ -2,6 +2,7 @@
 import fcntl
 import os
 from pathlib import Path
+import select
 import signal
 import subprocess
 import sys
@@ -137,6 +138,71 @@ def scenario(lose_custodian):
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def fd_holder(receipt):
+    # Close, never LOCK_UN: explicit unlock would release the shared OFD lock.
+    with (receipt / "fixture.lock").open("r+") as fd:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        child = subprocess.Popen(["sleep", "90"], pass_fds=(fd.fileno(),))
+        runner.put(receipt / "holders.json", {
+            role: [pid, pid_birth(pid)]
+            for role, pid in (("owner", os.getpid()), ("payload", child.pid))
+        })
+        child.wait()
+
+
+def fd_service(receipt):
+    # Main service process does not own the lock and remains alive as a
+    # non-inheriting control. Killing the holder alone cannot tear down the unit.
+    owner = subprocess.Popen([sys.executable, "-m", MODULE, "_fd_holder", str(receipt)])
+    owner.wait()
+    time.sleep(90)
+
+
+def inherited_fd_scenario():
+    with tempfile.TemporaryDirectory(dir="/tmp", prefix="canopy-lease-fixture-") as tmp:
+        root = Path(tmp)
+        receipt = root / "fd-receipt"
+        (root / "fixture.lock").touch(mode=0o600, exist_ok=False)
+        # Keep the lock outside the receipt, which launch creates exclusively.
+        unit = None
+        try:
+            unit = runner.launch(receipt, 45, [sys.executable, "-m", MODULE, "_fd_service", tmp],
+                                 fixture_caps=True)
+            ids = until(lambda: runner.read(root / "holders.json"))
+            started = runner.read(receipt / "started.json")
+            birth = pid_birth(started["pid"])
+            assert birth is not None
+            # pidfds bind signals to these specific disposable fixture processes.
+            owner_pid, _ = ids["owner"]
+            payload_pid, _ = ids["payload"]
+            owner = os.pidfd_open(owner_pid)
+            try:
+                payload_fd = os.pidfd_open(payload_pid)
+                try:
+                    for pid, tick in ids.values():
+                        assert tick is not None and pid_birth(pid) == tick
+                        assert "0::" + started["cgroup"] in Path(f"/proc/{pid}/cgroup").read_text().splitlines()
+                    signal.pidfd_send_signal(owner, signal.SIGKILL)
+                    poll = select.poll()
+                    poll.register(owner, select.POLLIN)
+                    assert poll.poll(2000), "holder did not exit"
+                    with (root / "fixture.lock").open("r+") as probe:
+                        assert not try_flock(probe), "payload lost the inherited flock"
+                        signal.pidfd_send_signal(payload_fd, signal.SIGKILL)
+                        until(lambda: try_flock(probe))
+                    assert pid_birth(started["pid"]) == birth, "control exited unexpectedly"
+                finally:
+                    os.close(payload_fd)
+            finally:
+                os.close(owner)
+            print("inherited fd: lock survived holder SIGKILL, released with payload while unit remained live")
+        finally:
+            if unit is None and (receipt / "request.json").exists():
+                unit = runner.read(receipt / "request.json")["unit"]
+            if unit:
+                stop_unit(unit)
+
+
 def try_flock(file):
     try:
         fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -157,8 +223,14 @@ if __name__ == "__main__":
     if len(sys.argv) == 1:
         scenario(False)
         scenario(True)
+        inherited_fd_scenario()
     elif len(sys.argv) == 3 and sys.argv[1] == "_payload":
         payload(Path(sys.argv[2]))
+    elif len(sys.argv) == 3 and sys.argv[1] in ("_fd_service", "_fd_holder"):
+        root = Path(sys.argv[2]).resolve()
+        assert root.parent == Path("/tmp")
+        assert root.name.startswith("canopy-lease-fixture-")
+        (fd_service if sys.argv[1] == "_fd_service" else fd_holder)(root)
     elif len(sys.argv) == 4 and sys.argv[1] in ("_custody", "_controller"):
         # Internal workers accept only this rehearsal's disposable workspace.
         root = Path(sys.argv[2]).resolve()
