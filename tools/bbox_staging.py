@@ -17,6 +17,8 @@ def strict_lines(raw):
     if not raw.endswith(b"\n"):
         raise ValueError("unterminated staging reply")
     lines = [line.removesuffix(b"\r") for line in raw.split(b"\n")[:-1]]
+    if lines and lines[0].endswith(b"\r"):
+        lines[0] = lines[0][:-1]  # Stock ksh echo can carry CR CR LF.
     if any(re.search(rb"[^\x09\x20-\x7e]", line) for line in lines):
         raise ValueError("unexpected terminal control bytes")
     return [line for line in lines if line]

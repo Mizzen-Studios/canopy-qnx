@@ -1,4 +1,4 @@
-"""Guarded CANopy stock F1 staging/observation entry. No trigger or SDK path."""
+"""Guarded CANopy stock F1. Recorder mode needs coordinator one-use admission."""
 import argparse
 from contextlib import contextmanager
 import json
@@ -13,6 +13,7 @@ import time
 import uuid
 
 from .bbox_staging import StagingChannel
+from .bbox_stock_accept import evidence, launch_and_arm, recover, run_stream
 from .bbox_stock_observe import identity_query, open_capture, parse_identity, socket_drops
 from .bbox_stock_plan import launch_argv
 from .bbox_stock_preflight import ELFS, pinned_elf, stock_pins
@@ -23,6 +24,7 @@ GUARD = HOST / "bin/qnx-host-guard"
 QUEUES = HOST / "canopy-f1-queues.json"
 SECONDS = 1020
 PYTHON = "/usr/bin/python3"
+REPO = Path(__file__).resolve().parents[1]
 CGROUP = Path("/sys/fs/cgroup")
 PROMPT = b"# "
 
@@ -167,10 +169,10 @@ def stage(channel, payloads, guest_dir, receipt):
 
 
 @contextmanager
-def child_serial(argv, receipt):
+def child_serial(argv, receipt, *, pipe_diagnostics=False):
     with (receipt / "target-stderr.log").open("xb") as err:
         child = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                 stderr=err, env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})
+                                 stderr=subprocess.PIPE if pipe_diagnostics else err, env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})
         try:
             os.set_blocking(child.stdout.fileno(), False)
             os.set_blocking(child.stdin.fileno(), False)
@@ -183,12 +185,15 @@ def child_serial(argv, receipt):
                 except subprocess.TimeoutExpired:
                     child.kill()
                     child.wait(1)
+            if pipe_diagnostics:
+                with child.stderr:
+                    err.write(child.stderr.read(65537))
             put(receipt / "child-joined.json", {"returncode": child.returncode})
             child.stdin.close()
             child.stdout.close()
 
 
-def transaction(guard, unit, receipt, *, prepare, idle, capture, inspect):
+def transaction(guard, unit, receipt, *, prepare, idle, capture, inspect, recorder=False):
     """Shared transaction; production CLI supplies only hard-wired adapters."""
     token = admission_check(guard)
     limits = caps(unit)
@@ -199,38 +204,93 @@ def transaction(guard, unit, receipt, *, prepare, idle, capture, inspect):
     try:
         with capture() as bus:
             require(admission_check(guard) == token, "guard attempt changed")
-            with child_serial(argv, receipt) as child:
-                inspect(child, payloads)
-            require(socket_drops(bus) == 0, "capture dropped frames")
+            with child_serial(argv, receipt, pipe_diagnostics=recorder) as child:
+                if recorder:
+                    inspect(child, payloads, bus)
+                else:
+                    inspect(child, payloads)
+            if recorder:
+                require((receipt / "target-stderr.log").stat().st_size == 0, "target teardown diagnostics")
+            else:
+                require(socket_drops(bus) == 0, "capture dropped frames")
     finally:
         idle()
-    put(receipt / "result.json", {"stage_and_observe": "verified", "native_f1_pass": False})
+    put(receipt / "result.json", {"stage_and_observe": "verified",
+        "recorder_evidence": "ready for desk and coordinator review" if recorder else "not requested",
+        "native_f1_pass": False})
 
 
-def stock_worker(unit, root, ifs, disk, elf_dir):
+def consume_admission(path, receipt, expected):
+    private_directory(path.parent)
+    st = path.lstat()
+    require(stat.S_ISREG(st.st_mode) and st.st_uid == os.getuid() and st.st_nlink == 1
+            and stat.S_IMODE(st.st_mode) == 0o600 and st.st_size <= 4096, "private one-use admission required")
+    require(json.loads(path.read_bytes()) == expected, "admission does not bind this stock run")
+    # Under the guard and coordinator's freeze. Rename makes this unavailable
+    # to another attempt; cross-device moves fail closed. Do not reissue on failure.
+    path.rename(receipt / "native-admission-consumed.json")
+    for directory in (path.parent, receipt):
+        fd = os.open(directory, os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+
+def stock_worker(unit, root, ifs, disk, elf_dir, recorder):
     receipt = root / "worker"
     qtest = receipt / "qtest"
 
     def prepare():
+        source = subprocess.check_output(["/usr/bin/git", "rev-parse", "HEAD"], cwd=REPO,
+                                         timeout=3, text=True).strip()
+        require(re.fullmatch("[a-f0-9]{40}", source), "invalid source identity")
+        subprocess.run(["/usr/bin/git", "diff", "--quiet", "HEAD", "--"], cwd=REPO,
+                       check=True, timeout=3)
         pins = stock_pins(ifs, disk, qtest)
         del pins["launch_plan_only"]
         put(receipt / "image-pins.json", pins)
         files = [(spec[0].removeprefix("canopy-"), pinned_elf(elf_dir / spec[0], spec))
                  for spec in ELFS]
+        if recorder:
+            require(Path("/usr/bin/node").is_file(), "independent verifier unavailable")
+        consume_admission(HOST / "canopy-f1-admission.json", receipt, {
+            "version": 1, "boot": boot(), "source": source, "receipt": str(root), "ifs": str(ifs),
+            "disk": str(disk), "elf_dir": str(elf_dir), "authorize_one_trigger": recorder})
         return launch_argv(str(ifs), str(disk), str(qtest)), [("bbox-probe", b"\0\xff"), *files]
 
-    def inspect(child, payloads):
+    def inspect(child, payloads, bus=None):
         reader, writer = child.stdout.fileno(), child.stdin.fileno()
-        read_prompt(reader, 90, 65536)
+        evidence(receipt, "boot.serial", read_prompt(reader, 90, 65536))
         channel = StockStaging(reader, writer, allow_exact_echo=True)
         before = observe(channel)
         guest_dir = "/tmp/cb-" + uuid.uuid4().hex[:16]
         stage(channel, payloads, guest_dir, receipt)
         require(observe(channel) == before, "stock identity unstable")
         put(receipt / "observation.json", {"identity": before.__dict__, "guest_execution": False})
+        if recorder:
+            pid = launch_and_arm(channel, guest_dir, before, receipt)
+
+            def sender():
+                return subprocess.Popen([PYTHON, "-m", "tools.bbox_send", "vcan1", "--count", "2000"],
+                                        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                        env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"})
+
+            authorized = True
+
+            def authorize(_action):
+                nonlocal authorized
+                require(authorized and (receipt / "native-admission-consumed.json").is_file(),
+                        "trigger not authorized or already attempted")
+                authorized = False
+
+            result = run_stream(child, sender, bus, before, authorize, receipt)
+            require(observe(channel) == type(before)(result["new_pid"], result["new_pid"],
+                    before.io_sock_pid, before.driver_path), "post-capture process identity changed")
+            recover(channel, pid, result, receipt)
 
     transaction([str(GUARD)], unit, receipt, prepare=prepare, idle=host_idle,
-                capture=stock_capture, inspect=inspect)
+                capture=stock_capture, inspect=inspect, recorder=recorder)
 
 
 def verify_terminal(root, state, unit, rc):
@@ -275,18 +335,19 @@ def main():
     for name in ("receipt", "ifs", "disk", "elf_dir"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--unit")
+    parser.add_argument("--recorder", action="store_true")
     a = parser.parse_args()
     os.umask(0o077)
     require(all(p.is_absolute() and p == p.resolve() for p in (a.receipt, a.ifs, a.disk, a.elf_dir)),
             "canonical absolute paths required")
     if a.action == "_worker":
         require(a.unit and re.fullmatch(r"canopy-stock-f1-[a-f0-9]{32}\.scope", a.unit), "invalid scope")
-        stock_worker(a.unit, a.receipt, a.ifs, a.disk, a.elf_dir)
+        stock_worker(a.unit, a.receipt, a.ifs, a.disk, a.elf_dir, a.recorder)
         return 0
     require(a.unit is None, "outer chooses scope")
     return outer([str(GUARD)], STATE, a.receipt,
                  lambda unit: [PYTHON, "-m", __spec__.name, "_worker", str(a.receipt),
-                               str(a.ifs), str(a.disk), str(a.elf_dir), "--unit", unit])
+                               str(a.ifs), str(a.disk), str(a.elf_dir), "--unit", unit, *(["--recorder"] if a.recorder else [])])
 
 
 if __name__ == "__main__":

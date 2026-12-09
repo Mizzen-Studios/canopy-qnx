@@ -99,7 +99,7 @@ cooperating entrant refused), deadline escalation, copied-token refusal,
 ordinary status, exec failure, missing journal and inode replacement.
 Existing host CI discovery includes them.
 
-## Checked-in CANopy staging adapter (not admitted)
+## CANopy staging adapter baseline (before recorder extension)
 
 `tools/bbox_stock_runner.py` replaces the plan-only placement above for the
 **staging and observation portion** of F1. It uses a synchronous systemd
@@ -127,11 +127,8 @@ sufficiently short receipt parent. Capture requires an already-up local
 `vcan1` (not vxcan); no interface configuration or CAN transmission is
 performed. Guard and target receipts are private.
 
-**Do not spend the stock boot for acceptance using this adapter as-is.**
-There is no recorder execution/arming, FIFO or event attestation, live
-stimulus, test trigger, replacement/loss validation or desk import. The
-source explicitly reports that it did not pass native F1. It does not
-invoke the SDK/offline build route or a replayed acceptance controller.
+The staging-only mode does not execute or arm the recorder and cannot
+establish native F1 acceptance. See the recorder extension below.
 
 The active checkout's two old cap wrappers, legacy CAN gate, collector,
 and three-run native launcher refuse dispatch. The old bounded-runner
@@ -150,3 +147,44 @@ independently compared 2, 24,384 and 9,544 bytes. The deadline run returned
 124 after the guard reaped the tree. Both had matching durable reaped
 verdicts, empty-by-removal scope evidence and a reusable fixture journal.
 No QNX boot, SDK start, canonical lock or live shared files were touched.
+
+## Recorder extension — HOST rehearsal only
+
+The recorder adapter now continues the staged transaction when the coordinator
+selects recorder mode. Both stock modes require the private one-use admission
+file at the coordinator's host root. Its exact JSON keys are version (1), boot
+(current boot ID), source (reviewed committed source SHA), receipt (new run
+root), ifs, disk, elf_dir (exact canonical paths), and authorize_one_trigger
+(true for recorder mode; false for staging only). The guarded worker verifies
+the tracked checkout and pinned inputs and moves the file into the private
+worker receipt before dispatch. Use the same filesystem for admission and
+receipt. A consumed or ambiguous attempt is not authorization to try again.
+No shared provisioning or admission file was created for the rehearsal.
+
+The staged recorder must prove clean READY, PID and executable arguments,
+FIFO 20 on worker TID 2, idle state, checked ARM against the exact driver
+image (the pinned ELF's ctl does a procfs image check), and a PID-bound
+arm slog2 row. The capture socket already exists before the sender is allowed.
+The controller requires fresh stock SLM/io-sock identity, live streams,
+contiguous echo warmup, deadlines, and a quiet handoff before its one
+authorized trigger write. Intent is saved before the write; a failed write,
+lost ACK or missed window never retries. Capture uses Linux per-socket
+timestamps and cumulative drop counters, not guest timestamps.
+Completion requires the entire sender run and ordered arm/death/replacement/
+recovery slog2, independently confirmed new SLM PID with stable io-sock, and
+the separate Node loss verifier on the unchanged capture and incident files.
+The receipt still sets native_f1_pass=false. On a future admitted run,
+import its exact private incident.json into the two offline desk builds with
+tests/incident_pack/bbox-browser.cjs INCIDENT QNX and compare the byte digest
+printed by the browser check with acceptance-inputs.json. Do not upload these
+receipts or rewrite the JSON.
+
+The new stock-shaped fixture uses real pipes, an AF_UNIX datagram fixture and
+inert command interpretation. It observed 2,000 sends and 1,989 echoes, with
+exact missing sequences 100–110. The independent verifier accepted the
+unchanged readback and capture; both Chromium desk builds imported the same
+HOST_SYNTHETIC bytes (SHA-256
+de4e8be1506a17c6c60c0d5283371d3d6ca8afefcc4cc2765cbfa061a0646c21).
+This verifies neither the target's terminal/tool output format nor actual
+FIFO, slog2, process events or CAN behavior. Treat an unexpected native format
+as a failed gate; do not weaken the parser or spend a second boot.
