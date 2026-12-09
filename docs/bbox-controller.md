@@ -226,3 +226,21 @@ host children, and test independent loss checking against the exact capture
 format. The approved boot would still need the overlay and byte probes, ELF
 readbacks, real FIFO/slog2/process events, genuine identity and recovery,
 incident verification and same-byte browser import. C6 is unchanged.
+
+## Live host pipe and capped service rehearsal — HOST SYNTHETIC
+
+`tools/bbox_serial.py` adds the bounded read-only shell bridge. It keeps
+raw shell stdout separately from normalized adapter replies, waits for the
+initial prompt and capture readiness, and permits only the fixed identity
+and status queries. It does not encode a target trigger. Run
+`python3 -m unittest discover -s tests -p test_bbox_serial.py -v`. The
+socket-port test also passes its exact raw capture to the independent
+Node verifier when Node is installed.
+
+For the opt-in host supervisor check on a Linux system with a user systemd
+manager and cgroup v2, run
+`python3 tests/bbox_supervisor_rehearsal.py NEW_PRIVATE_DIR`. It runs
+fixed synthetic children only, checks live caps, and records timeout and
+controller-loss cleanup to private files opened exclusively before service
+launch. It does not turn a failed or missing stop receipt into a pass.
+See the [host result and remaining gates](acceptance/bbox-live-host-20261209/RESULT.md).

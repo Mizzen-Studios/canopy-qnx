@@ -1,5 +1,8 @@
 """Host synthetic only: AF_UNIX datagrams shaped like CAN, never PF_CAN TX."""
+import json
+from pathlib import Path
 import platform
+import shutil
 import socket
 import subprocess
 import sys
@@ -33,7 +36,7 @@ def pair():
     return rx, tx
 
 
-@unittest.skipUnless(sys.platform == "linux" and platform.machine() == "x86_64", "Linux x86-64 capture ABI")
+@unittest.skipUnless(sys.platform == "linux" and platform.machine() in ("x86_64", "aarch64"), "Linux 64-bit synthetic capture ABI")
 class TestSocketPort(unittest.TestCase):
     def test_row_decode_and_rejection(self):
         rx, tx = pair()
@@ -71,6 +74,42 @@ class TestSocketPort(unittest.TestCase):
             self.assertAlmostEqual(elapsed, 9.995, delta=.35)
             self.assertTrue(rx._closed)
             self.assertIsNotNone(serial.returncode)
+            self.verify_exact_capture(receipt.raw["capture"], Path(tmp))
+
+    def verify_exact_capture(self, capture, tmp):
+        if not shutil.which("node"):
+            return
+        raw = tmp / "incident.json"
+        log = tmp / "capture.log"
+        def f(direction, us, seq):
+            return dict(direction=direction, us=us, data=seq.to_bytes(4, "little").hex())
+        incident = dict(schema="canopy.incident/3", profile="bbox/1", origin="HOST_SYNTHETIC",
+                        incident=1, dead_pid=123, new_pid=124, t_kill=15, t_respawn=21,
+                        t_first_frame_after=28, blackout_us=26, last_seq=19, first_seq=31,
+                        missing_seq=list(range(20, 31)),
+                        frames=[f("RX", 2, 19), f("TX", 3, 19), f("RX", 28, 31), f("TX", 30, 31)])
+        raw.write_text(json.dumps(incident))
+        verifier = Path(__file__).resolve().parents[1] / "tools/incident_pack/verify_bbox.js"
+        def check(data, flags=("--synthetic",)):
+            log.write_bytes(data)
+            return subprocess.run(["node", verifier, raw, log, "vcan1", *flags],
+                                  capture_output=True, text=True, timeout=5)
+        verified = check(capture)
+        self.assertEqual(verified.returncode, 0, verified.stderr)
+        self.assertEqual(json.loads(verified.stdout)["missing_seq"], list(range(20, 31)))
+        self.assertEqual(check(capture, ()).returncode, 2)
+        rows = capture.splitlines(keepends=True)
+        for suffix, reason in (
+                (b"123#14000000", "host send not captured"),
+                (b"124#13000000", "host echo anchor missing")):
+            mutation = b"".join(row for row in rows if not row.rstrip().endswith(suffix))
+            failed = check(mutation)
+            self.assertEqual(failed.returncode, 2)
+            self.assertIn(reason, failed.stderr)
+        changed = next(row for row in rows if row.rstrip().endswith(b"123#14000000"))
+        failed = check(capture.replace(changed, changed + changed.replace(b"123#", b"124#")))
+        self.assertEqual(failed.returncode, 2)
+        self.assertIn("independent host loss mismatch", failed.stderr)
 
     def test_final_counter_sample_catches_drop_without_new_datagram(self):
         rx, tx = pair()
