@@ -20,18 +20,21 @@ class TestLease(unittest.TestCase):
             with runner.Lease(lease_path) as lease:
                 with self.assertRaisesRegex(RuntimeError, "held"):
                     lease.reserve(root / "different", "observe")
-            group = "/fixture/only"
-            put(attempt / "request.json", {})
-            put(attempt / "started.json", {"cgroup": group, "pid": 42})
+            unit = "qnx-run-" + "a"*32 + ".service"
+            group = "/fixture/" + unit
+            put(attempt / "request.json", {"unit": unit})
+            put(attempt / "started.json", {"cgroup": group, "pid": 42, "populated": True})
             put(attempt / "controller.json", {"pid": 42, "birth": 99})
             put(attempt / "shell.json", {"pid": 43, "birth": 100})
-            stopped = {"subtree_empty": True, "terminal": {"SERVICE_RESULT": "signal"}}
+            terminal = {"SERVICE_RESULT": "signal", "EXIT_CODE": "killed", "EXIT_STATUS": "KILL"}
+            put(attempt / "terminal.json", terminal)
+            stopped = {"unit": unit, "subtree_empty": True, "terminal": terminal}
             with patch.object(runner, "collect", return_value=stopped):
                 self.assertIsNone(runner.reconcile(attempt))
                 put(attempt / "stop-scope.json", {"cgroup": group, "verifier_only": True})
                 self.assertIsNone(runner.reconcile(attempt))  # missing census
                 put(attempt / "descendants.json", {"44": 101, "45": 102})
-                with patch.object(runner, "birth", side_effect=lambda p: 102 if p == "45" else None):
+                with patch.object(runner, "birth", side_effect=lambda p: 102 if p == 45 else None):
                     self.assertIsNone(runner.reconcile(attempt))
                     self.assertTrue((lease_path / "owner.json").exists())
                 with patch.object(runner, "birth", return_value=None):
@@ -58,13 +61,16 @@ class TestLease(unittest.TestCase):
             attempt.mkdir()
             with runner.Lease(root / "bbox-f1-test-lease") as lease:
                 lease.reserve(attempt, "complete")
-            group = "/fixture/already-removed"
-            put(attempt / "request.json", {"unit": "fixture"})
-            put(attempt / "started.json", {"cgroup": group, "pid": 42})
+            unit = "qnx-run-" + "b"*32 + ".service"
+            group = "/fixture/" + unit
+            put(attempt / "request.json", {"unit": unit})
+            put(attempt / "started.json", {"cgroup": group, "pid": 42, "populated": True})
             put(attempt / "controller.json", {"pid": 42, "birth": 99})
             put(attempt / "shell.json", {"pid": 43, "birth": 100})
             put(attempt / "stop-scope.json", {"cgroup": group, "verifier_only": True})
-            stopped = {"subtree_empty": True, "terminal": {"SERVICE_RESULT": "exit-code"}}
+            terminal = {"SERVICE_RESULT": "exit-code", "EXIT_CODE": "exited", "EXIT_STATUS": "1"}
+            put(attempt / "terminal.json", terminal)
+            stopped = {"unit": unit, "subtree_empty": True, "terminal": terminal}
             with patch.object(runner, "collect", return_value=stopped), patch.object(
                     runner, "birth", return_value=None):
                 self.assertIsNone(runner.reconcile(attempt))

@@ -327,7 +327,7 @@ def reconcile(receipt):
         if len(identities) != len(expected) + (2 if scenario in ("timeout", "loss") else 0):
             return None
         if not positively_reaped(read(receipt / "request.json"), start, read(terminal),
-                                 read(stop), result, identities):
+                                 read(stop), result, identities, birth=birth):
             return None
         if (receipt / "scratch.json").is_file():
             scratch = Path(read(receipt / "scratch.json")["path"])
