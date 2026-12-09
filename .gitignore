@@ -30,3 +30,6 @@ qsc/
 .qnx/
 .secrets/
 *.run
+
+# Private host rehearsal receipts
+.local/

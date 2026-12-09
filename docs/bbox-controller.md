@@ -244,3 +244,48 @@ fixed synthetic children only, checks live caps, and records timeout and
 controller-loss cleanup to private files opened exclusively before service
 launch. It does not turn a failed or missing stop receipt into a pass.
 See the [host result and remaining gates](acceptance/bbox-live-host-20261209/RESULT.md).
+
+## Faster serial staging and detached reconciliation — HOST ONLY
+
+The transfer core and service receipt protocol are adapted from
+[HostShare's pinned staging contract](https://github.com/Mizzen-Studios/qnx-hostshare/blob/999ea49ea5e4fee7a936f21b5a743967ed671e8d/docs/SERIAL_STAGING.md);
+the shared `recording_transport.match_lines` implementation is unchanged.
+`tools/bbox_staging.py` owns exclusive nonblocking descriptors for staging
+only; there is no attached guest launcher. Only a freshly isolated private
+`/tmp/cb-<16-lowercase-hex>` directory and its fixed `bbox-probe`, `bbox`
+and `bbox-ctl` files are supported. Treat echo or line-probe rejection,
+partial transmission, missing/ambiguous ACK or readback failure as terminal:
+no smaller chunks, restart, chmod or execution. Keep the disposable staging
+directory isolated for the entire operation. Retain offsets and result
+metadata, not raw payload, echo or readback records.
+
+The limits are 896 wire bytes including LF, 192 data bytes per command,
+96 wire bytes per burst at 10 ms spacing, 20 seconds per exchange,
+120 seconds per readback, 256 KiB per file and one 900-second window for
+echo, probe and both transfers. An ACK is progress evidence only; acceptance
+requires successful, uniquely framed `od -An -v -tx1` and byte comparison
+before computing host SHA-256 over the readback.
+
+Reproduce from the repository root on Linux with a persistent user systemd
+manager and cgroup v2. Set absolute `IFS`, `DISK`, `ELF_DIR` inputs and
+choose a fresh absolute path under ignored `.local/` for `RECEIPT`:
+
+```sh
+python3 tools/bounded_runner.py launch "$RECEIPT" --seconds 1020 -- \
+  /usr/bin/python3 -m tools.bbox_stage_rehearsal "$RECEIPT/pty" "$IFS" "$DISK" "$ELF_DIR"
+python3 tools/bounded_runner.py collect "$RECEIPT" --wait 30
+python3 tests/bbox_detached_rehearsal.py .local/NEW-detach-receipt
+```
+
+The service uses a 1 CPU quota, 2 GiB RAM, zero swap, nice 15, a whole-unit
+runtime deadline and 10-second stop grace. Submission is not completion;
+if ambiguous, reconcile the existing request, never launch again blindly.
+Collect exits 0 for successful exit and verified empty subtree; 1 for
+failure and verified emptiness; 2 while either proof is unavailable.
+Require a separate lane terminal receipt before accepting clean completion.
+Service failure or timeout plus teardown is not evidence of a clean job.
+In any future admitted workflow, the lease owner, controller and all
+descendants must remain in one service; no borrowed lease or nested QEMU unit.
+
+See the [host-only staging result](acceptance/bbox-staging-host-20261209/RESULT.md)
+for proof and outstanding target gates.
