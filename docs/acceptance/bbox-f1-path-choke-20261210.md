@@ -1,0 +1,17 @@
+# F1 executable choke-point rehearsal — host only
+
+A private PATH-first wrapper calls the production guard's require check
+before exec. With the wrapper first, an unguarded probe exited 75 before
+QEMU. With a clean /usr/bin:/bin PATH, lookup selected the original
+unwrapped binary. PATH precedence is therefore not an enforcement boundary.
+No process or service configuration was changed. The wrapper was scoped
+to the probe environment; restore by dropping its directory from PATH
+(or exiting that invocation). No files were deleted.
+
+- Original emulator, unchanged: cfac2d1293e7cc362fd9a5b0ee7b8a8ce6b4d3abc9711cdcbbd2efb435c9a923
+- Private wrapper: b5a9992b41147041d1cafc3715f56f009e06dbfe9d9947fa9ce005eb14525859
+
+Coverage of all retained candidates could not be established. Moving the
+package binary to a callable backup would not establish universal coverage
+either. No package binary was replaced. The live freeze continued to refuse
+the 200 previously listed entries. No inventory install, preflight or guest.
