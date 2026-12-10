@@ -71,3 +71,8 @@ Apache-2.0. No licensed SDK, image, secret or binary is distributed. Native repr
 ## How we used AI
 
 Developed with an AI coding agent under human direction: implementation, tests, documentation and evidence review were AI-assisted. HOST checks and recorded native receipts support only their stated scope; AI output is not independent human learner validation, attestation or QNX acceptance.
+
+**F1 black-box native run: not reached.** The host freeze refused unresolved
+queue records, and the PATH-wrapper rehearsal could not establish exclusive
+lease coverage. The [acceptance index](docs/acceptance/README.md) separates
+this from the earlier recorded QNX runs.
