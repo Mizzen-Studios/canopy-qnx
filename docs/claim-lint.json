@@ -13,7 +13,7 @@
   "surfaces": [
     {
       "path": "README.md",
-      "sha256": "32036ceb6ecffa1e4c980fda2a74c2d39f6dc5a4ddd7b0a817d350bf24df529b",
+      "sha256": "1465455bc0376d98f2481ddadcbe9df64733f054caef52509cfdbbd08cbba548",
       "claim_authority": "REVIEW.md; occurrence inventory and manual bounded claim review, not automatic semantic proof"
     },
     {
@@ -136,6 +136,11 @@
     {
       "source": "README.md",
       "target": "docs/acceptance/recording-20261208/serial-excerpt.txt",
+      "exists": true
+    },
+    {
+      "source": "README.md",
+      "target": "docs/acceptance/README.md",
       "exists": true
     },
     {
