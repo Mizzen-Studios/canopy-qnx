@@ -14,3 +14,17 @@ Eight callable retained launchers now require production guard ancestry before r
 | 8 | `3f344b66c3e84c915b8c6e6177ecf66ac86ccbbdafc4f1561171a08939b62a9b` | `28c8c4dd1bc85f7ca35a15cd7eb9678679621926cb558cfac503fa479bb880ff` |
 
 The follow-up census still found two retained EDU owner-lab controller copies with direct SDK launch code and no guard check. Exclusivity is not established. No exception, inventory installation, preflight or boot.
+
+## 10 December follow-up
+
+The two private EDU owner-lab controller copies now also require the
+production guard before original code runs. Both refused unguarded
+Python invocation. Both shared the same before and after digests:
+
+- Before: `67401b27e51cc1cbae974bde8b3190e89142c14ea3ff83cf738f86bbf4db39fd`
+- After: `464212aa017e4c35cbe9486ea1433b4cfc8bb686f31e2da046a234c27ea04644`
+
+The broader read-only census found eleven additional direct-launch code
+candidates in retained shared snapshots. None were executed or changed.
+The guard was idle, but exclusive coverage remains unproved. The live
+queue check still refused 200 records. No install, preflight or boot.
