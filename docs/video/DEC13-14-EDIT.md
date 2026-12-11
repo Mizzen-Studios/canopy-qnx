@@ -29,3 +29,13 @@ not transcript captions or timings measured on QNX.
 - Verify the comparison shows both directions and does not imply live
   traffic, uninterrupted service, or F1 execution.
 - Export a review copy only. Do not upload or replace the existing video.
+
+### Review-copy description (not posted)
+
+New narration over existing CANopy footage recorded on 8 December 2026
+on QNX 8 in QEMU. The recording shows an SLM replacement driver and a
+bounded comparison of five RX and five TX frames. It does not show the
+newer F1 native run, which was not reached.
+
+Send the review export with the caption track and receipt link. Keep
+narration pickup dates separate from the date of the QNX footage.
