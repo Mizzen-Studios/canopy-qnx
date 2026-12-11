@@ -24,3 +24,14 @@ The unleased version probe stopped at the guard with exit 75, before the
 emulator executed. This proves refusal for that PATH, not coverage of
 absolute-path launches or other environments. The freeze was not cleared;
 inventory and stock preflight remain untouched.
+
+## Absolute-path re-audit, 11 December
+
+The shared x86-64 emulator is package-managed. The amd64 alias resolves
+to that same executable, but the i386 system emulator is a distinct
+executable. This is not evidence that an SDK route uses i386; it is
+evidence that intercepting the x86-64 name does not by itself establish
+an execution boundary. Replacing the package path while keeping a
+callable original would also require proving that no retained launcher
+can reach the original or another executable. No package path was
+modified. Freeze remains unverified; no inventory install or preflight.
