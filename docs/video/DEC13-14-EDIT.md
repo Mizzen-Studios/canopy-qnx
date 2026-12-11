@@ -61,3 +61,10 @@ For a 20-second review clip, use the recorded-footage label from the first
 frame, then cut from the SLM replacement card to the 5 RX / 5 TX comparison.
 End with the receipt link and “F1 native not reached.” Omit the clip rather
 than substituting a terminal recreation for unavailable source footage.
+
+### Audio pickup check
+
+Read “five received, five transmitted” aloud rather than relying on the
+RX/TX labels. Leave a beat for viewers to read both SLM PIDs. If you
+shorten a pause or cut between evidence shots, do not narrate elapsed
+recovery time. Keep the 8 Dec recording date on screen through those cuts.
