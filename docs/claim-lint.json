@@ -13,7 +13,7 @@
   "surfaces": [
     {
       "path": "README.md",
-      "sha256": "1465455bc0376d98f2481ddadcbe9df64733f054caef52509cfdbbd08cbba548",
+      "sha256": "3367847c057a3600a453f5e072bc302bf5cb0b337bb7c827c448d10e1c24de70",
       "claim_authority": "REVIEW.md; occurrence inventory and manual bounded claim review, not automatic semantic proof"
     },
     {

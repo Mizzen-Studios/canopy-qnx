@@ -2,7 +2,7 @@
 
 **A CAN driver restarted. What actually survived?** CANopy records a bounded QNX incident and lets engineers compare the saved traffic and process evidence offline. Start with the [8 December QNX result](docs/acceptance/recording-20261208/RESULT.md) or open the portable desk below. [Watch the narrated demo (2:03)](https://youtu.be/3wp1-oThk-k) · [earlier full 15 Nov walkthrough](https://youtu.be/f0yBRgMJvfk).
 
-## Requirements
+## Native reproduction requirements (not needed for the offline desk)
 
 - **QNX SDK:** QNX SDP 8.0 (free non-commercial licence).
 - **Target:** QEMU x86_64 guest; no physical target hardware required.
