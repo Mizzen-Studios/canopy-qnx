@@ -54,3 +54,10 @@ Keep the cards visually distinct from terminal footage. Neither card
 represents a new run or demonstrates continuous availability.
 
 Editor files: [narration](DEC13-14-VOICEOVER.txt), [proof overlays](DEC13-14-OVERLAYS.srt), and [caption corrections](CAPTION-CORRECTIONS.md). Use the overlays only over the existing 8 Dec recording. For the review export, leave the source dates visible on any receipt cards as well as on terminal shots.
+
+### Short cut (existing footage only)
+
+For a 20-second review clip, use the recorded-footage label from the first
+frame, then cut from the SLM replacement card to the 5 RX / 5 TX comparison.
+End with the receipt link and “F1 native not reached.” Omit the clip rather
+than substituting a terminal recreation for unavailable source footage.
