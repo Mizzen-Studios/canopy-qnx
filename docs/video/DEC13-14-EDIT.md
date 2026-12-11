@@ -16,3 +16,7 @@ Source: [8 Dec recording receipt](../acceptance/recording-20261208/RESULT.md).
 Apply the [caption fixes](CAPTION-CORRECTIONS.md) to the matching original
 cues. If a proof shot is unavailable, use a clearly labelled receipt card
 rather than simulating a terminal run.
+
+Import [draft proof overlays](DEC13-14-OVERLAYS.srt) into the editor only.
+These are edit targets; align to the actual footage before using. They are
+not transcript captions or timings measured on QNX.
