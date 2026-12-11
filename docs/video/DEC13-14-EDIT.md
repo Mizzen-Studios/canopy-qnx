@@ -39,3 +39,16 @@ newer F1 native run, which was not reached.
 
 Send the review export with the caption track and receipt link. Keep
 narration pickup dates separate from the date of the QNX footage.
+
+### Editor proof cards
+
+If a terminal shot is unreadable, use a card labelled **Receipt excerpt —
+recorded 8 Dec 2026**:
+
+- **SLM replacement:** original PID 278546 → replacement PID 331794.
+  Evidence: serial excerpt lines 114 and 159–164.
+- **Frame comparison:** 5 RX + 5 TX matched in order, byte for byte.
+  Evidence: independent traffic record linked from the receipt.
+
+Keep the cards visually distinct from terminal footage. Neither card
+represents a new run or demonstrates continuous availability.
