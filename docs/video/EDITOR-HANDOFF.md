@@ -10,3 +10,21 @@ Use the existing recording; do not imply the newer F1 run happened.
 
 Use the [caption corrections](CAPTION-CORRECTIONS.md) against the original cues.
 These are untimed editorial notes, not a replacement subtitle track.
+
+## F1 closeout — 10 Dec, 18:00 UK cutoff
+
+F1 native was not reached. The wrapper refused an unleased probe when it
+was first on PATH, but that cannot cover absolute-path QEMU launches. The
+freeze was not cleared; no inventory was installed and the corrected
+preflight was not run. See the [freeze blocker receipt](../acceptance/bbox-f1-path-choke-20261210.md).
+The native investigation is closed for this time box; use existing footage only.
+
+## Devpost draft — not submitted
+
+**A CAN driver restarted. What actually survived?** CANopy is an offline
+incident desk for reviewing recorded QNX process and traffic evidence.
+In the [8 Dec QNX 8 recording](../acceptance/recording-20261208/RESULT.md),
+SLM showed a replacement driver and the test matched five RX and five TX
+frames in order, byte for byte. This was a bounded QEMU observation, not
+proof of continuous availability, latency, or hardware behavior. The newer
+F1 native run was not reached.
