@@ -15,3 +15,12 @@ Coverage of all retained candidates could not be established. Moving the
 package binary to a callable backup would not establish universal coverage
 either. No package binary was replaced. The live freeze continued to refuse
 the 200 previously listed entries. No inventory install, preflight or guest.
+
+## Clean-environment recheck, 11 December
+
+With the verified wrapper directory first and only the system directories
+after it, a fresh environment resolved the emulator name to the wrapper.
+The unleased version probe stopped at the guard with exit 75, before the
+emulator executed. This proves refusal for that PATH, not coverage of
+absolute-path launches or other environments. The freeze was not cleared;
+inventory and stock preflight remain untouched.
