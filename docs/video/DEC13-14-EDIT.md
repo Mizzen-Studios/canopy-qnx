@@ -20,3 +20,12 @@ rather than simulating a terminal run.
 Import [draft proof overlays](DEC13-14-OVERLAYS.srt) into the editor only.
 These are edit targets; align to the actual footage before using. They are
 not transcript captions or timings measured on QNX.
+
+### Export check
+
+- Keep “Recorded 8 Dec 2026” visible across every cut that shows QNX.
+- Check the two SLM PIDs are legible on a phone-sized preview; crop the
+  existing footage or use a labelled receipt card if necessary.
+- Verify the comparison shows both directions and does not imply live
+  traffic, uninterrupted service, or F1 execution.
+- Export a review copy only. Do not upload or replace the existing video.
