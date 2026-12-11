@@ -1,0 +1,17 @@
+CANopy — narration pickup, 13–14 December
+Picture: existing recorded footage from 8 December 2026 only.
+
+[Open over the incident desk]
+A CAN driver restarted. What can we prove from the recording?
+
+[Show the SLM replacement evidence]
+SLM showed a replacement driver active under a new process ID.
+That proves replacement was observed, not that service was uninterrupted.
+
+[Show the byte comparison]
+The test matched five receive and five transmit frames in order,
+byte for byte. For transmit, the independent host capture shows arrival.
+
+[End on the receipt card]
+This was a bounded QNX 8 recording in QEMU. It does not measure latency
+or establish hardware behavior. The newer F1 native run was not reached.
