@@ -1,0 +1,18 @@
+# 13–14 Dec re-record: narration and edit only
+
+All QNX footage is **recorded on 8 Dec 2026 in QEMU, take 2**. Record
+new narration over that footage; do not launch a guest. Keep the
+recorded-footage label visible during native clips. Times below are
+edit targets, not measurements or original cue timestamps.
+
+| Edit target | Visual | Voiceover |
+| --- | --- | --- |
+| 0–8 s | Incident desk and recorded-footage label | A CAN driver restarted. What did the recording actually prove? |
+| 8–25 s | SLM excerpt, lines 114 and 159–164 | SLM reported the original driver and then an active replacement. A new PID is evidence of replacement, not continuous service. |
+| 25–43 s | Guest RX and independent host TX comparison | After replacement, five received and five transmitted frames matched byte for byte. The host receipt, not just the guest command, establishes TX arrival. |
+| 43–55 s | Receipt link and scope card | This is a bounded recording in QEMU. It does not establish hardware behavior or latency. The newer F1 native run was not reached. |
+
+Source: [8 Dec recording receipt](../acceptance/recording-20261208/RESULT.md).
+Apply the [caption fixes](CAPTION-CORRECTIONS.md) to the matching original
+cues. If a proof shot is unavailable, use a clearly labelled receipt card
+rather than simulating a terminal run.
